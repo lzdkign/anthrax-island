@@ -9,6 +9,7 @@ import { Voice } from './voice.js';
 import { LINES } from './lines.js';
 import { createV2 } from './v02.js';
 import { mergeStatic } from './merge.js';
+import { createV3 } from './v03.js';
 
 const $ = s => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
@@ -33,7 +34,7 @@ Voice.on((ev, id) => { if (ev === 'change') { cap.textContent = LINES[id] ? LINE
 const save = (() => { try { return JSON.parse(localStorage.getItem('anthrax.v1')) || {}; } catch (e) { return {}; } })();
 const saveWrite = () => { try { localStorage.setItem('anthrax.v1', JSON.stringify(save)); } catch (e) { } };
 
-let hero, friends = [], v2 = null, light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
+let hero, friends = [], v2 = null, v3 = null, light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
 const clock = new THREE.Clock();
 const WALK = 1.35, JOG = 3.0, RUN = 5.4; let runHeld = false;
 const anim = [];
@@ -98,9 +99,10 @@ async function boot() {
     for (const [id, s] of Object.entries(SITES)) { if (id === 'dock') continue; beacon(id, s.x, id === 'bunker' ? s.z + 5 : s.z, bc[id]); }
     setupCues();
     buildMapPins();
-    v2 = createV2({ scene, camera, controls, hero, friends, landmarks, groundY, onDock, nearestSite, nearestFriend, runHeld: () => runHeld, started: () => started, phase: () => phase, resetSaid: id => { for (const k of Object.keys(said)) delete said[k]; said[id] = true; lastSite = id; } });
+    v2 = createV2({ scene, camera, controls, hero, friends, landmarks, groundY, onDock, nearestSite, nearestFriend, runHeld: () => runHeld, started: () => started, phase: () => phase, resetSaid: id => { for (const k of Object.keys(said)) delete said[k]; said[id] = true; lastSite = id; }, onTravel: () => { Voice.stop(); cap.classList.remove('on'); bub.classList.remove('on'); bubTarget = null; } });
     // perf: merge static scenery (not characters / vehicles / markers) into fewer draw calls
     console.info("static merge", JSON.stringify(mergeStatic(scene, [hero.fig.root, ...friends.map(f => f.fig.root), v2.atv.obj, v2.boat.obj, ...scene.children.filter(o => o.isPoints || o.isSprite)])));
+    v3 = createV3({ scene, camera, renderer, hero, friends, light, landmarks, v2, started: () => started, phase: () => phase, showBubble });
     controls.snapBehind(hero.heading);
     $('#intro').classList.add('ready'); $('#enter').disabled = false;
     window.__ready = true;
@@ -218,7 +220,7 @@ function update(dt) {
     const mag = Math.min(1, Math.hypot(w.x, w.z) / controls.maxSpeed);
     const sprint = runHeld || controls.keys.ShiftLeft || controls.keys.ShiftRight;
     // analog blend: small push = slow walk, full push = jog, sprint = run
-    const top = sprint ? RUN : (WALK + (JOG - WALK) * Math.pow(mag, 1.2));
+    const top = (sprint ? RUN : (WALK + (JOG - WALK) * Math.pow(mag, 1.2))) * (v3 ? v3.speedScale() : 1);
     const tx_ = mag > .02 ? w.x / (controls.maxSpeed * mag) * top * mag ** .35 * (sprint ? 1 : 1) : 0;
     const tz_ = mag > .02 ? w.z / (controls.maxSpeed * mag) * top * mag ** .35 : 0;
     const want = mag > .02 ? top * Math.pow(mag, .6) : 0;
@@ -251,6 +253,7 @@ function update(dt) {
 
   }
   if (v2) v2.update(dt);
+  if (v3) v3.update(dt);
   if (hero && !(started && phase === 'play')) {
     // suit picker: slow orbit view of the hero on the dock with friends
     hero.fig.update(dt, 0, {}); for (const f of friends) f.fig.update(dt, 0, {});
@@ -272,5 +275,5 @@ window.__game = {
   say: id => Voice.play(id), heightAt, walkable, solids,
   renderer,
   look(yaw, pitch) { controls.tYaw = controls.yaw = yaw; if (pitch !== undefined) controls.tPitch = controls.pitch = pitch; },
-  get camera() { return camera; }, scene, get v2() { return v2; }, controls,
+  get camera() { return camera; }, scene, get v2() { return v2; }, get v3() { return v3; }, controls,
 };

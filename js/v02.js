@@ -396,6 +396,7 @@ export function createV2(ctx) {
   function travelTo(site) {
     const S = SITES[site]; if (!S) return;
     disembarkForTravel();
+    if (ctx.onTravel) ctx.onTravel(site);
     $('#mapov').classList.remove('on'); $('#fade').classList.add('on');
     setTimeout(() => {
       let px, pz, fx = S.x, fz = S.z;

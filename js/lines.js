@@ -96,4 +96,11 @@ export const LINES = {
   boat_out: { v: 'n', t: "We climbed out of the raft onto the dock." },
   boat_dock_hint: { v: 'n', t: "Sail back to the dock to get out, or tap the dock button to go back." },
   team_go: { v: 'n', t: "Whoosh! The whole team is here!" },
+  // ---- v0.3 night, tiredness and sleep ----
+  night_falls: { v: 'n', t: "Look, it's getting dark! The stars are coming out. Time to turn on our flashlights." },
+  tired_1:     { v: 'p', t: "Yawn! I'm getting sleepy. Let's go back to camp and sleep in the tent." },
+  tired_2:     { v: 'm', t: "You're getting tired. Tap the camp on the map, or follow the tent with the zzz." },
+  sleep_go:    { v: 'n', t: "Goodnight, explorer. Sleep tight in the cozy tent." },
+  morning_1:   { v: 'p', t: "Good morning! The sun is coming up, and I feel great!" },
+  morning_2:   { v: 'm', t: "Rise and shine! Look at the beautiful sunrise. Let's explore!" },
 };

@@ -174,6 +174,7 @@ function buildCamp(scene, anim) {
   const lan = new THREE.Group(); const lb = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, .3, 12), new THREE.MeshStandardMaterial({ color: 0xffc25a, emissive: 0xffa030, emissiveIntensity: 1.6, roughness: .3 }));
   lan.add(lb); const lt = new THREE.Mesh(new THREE.CylinderGeometry(.15, .12, .08, 12), MAT.rust); lt.position.y = .19; lan.add(lt);
   lan.position.set(1.9, .75, 2.9); g.add(lan);
+  g.userData.fire = { light: fl, flames, group: g };
   return g;
 }
 
@@ -303,8 +304,8 @@ function buildFacility(scene) {
 export function buildLandmarks(scene) {
   mats(); const anim = [];
   const dock = buildDock(scene);
-  buildCamp(scene, anim); buildRuins(scene); buildCharlie(scene);
+  const camp = buildCamp(scene, anim); buildRuins(scene); buildCharlie(scene);
   const bunker = buildBunker(scene, anim); buildFacility(scene);
   const rocks = scatterRocks(scene);
-  return { anim, dock, bunker, rocks };
+  return { anim, dock, bunker, rocks, camp: { group: camp, fire: camp.userData.fire } };
 }
