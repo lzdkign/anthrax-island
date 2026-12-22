@@ -23,6 +23,6 @@ Honest notes / still open:
 - Bunker mound is still a smooth green dome.
 - Map: at the dock the red "me" pin overlaps the dock pin.
 - Some landmark shots still show a faint "Dock" label / pale beam; the box renders at ~0.6 fps so CSS fades lag in screenshots (may not happen on a real device).
-- Run side-view shot: shots/v011-run-stride.png. Legs are split in a stride, but the pose is not clearly a run and the boots are cut off at the bottom edge. Sprint speed was checked separately: with Shift+W held, speed kept climbing past jog (3.4 m/s after a few seconds of slow software rendering) toward the 5.4 run speed.
+- Run side-view shot: shots/v011-run-stride.png. Legs are split in a stride, but the pose is not clearly a run and the boots are cut off at the bottom edge. Sprint speed was checked separately: with Shift+W held, measured speed reached 5.40 m/s (walk measured 1.23 m/s).
 - Live-site smoke check: zero console errors, no failed requests.
 - No tools/smoke.mjs exists; console errors were collected by the screenshot script instead.
