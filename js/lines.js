@@ -1,0 +1,23 @@
+// Every spoken line. v: 'n' narrator (George), 'p' Pip, 'm' Moss, 'b' Beep (crew voices).
+export const LINES = {
+  welcome:    { v: 'n', t: "Welcome to Anthrax Island! We have to stay the night here. First, pick your hazmat suit." },
+  pick_suit:  { v: 'n', t: "Tap a suit to wear it. You can change suits any time with the yellow suit button." },
+  suit_yellow:{ v: 'n', t: "The yellow sealed suit. Level A. Very safe!" },
+  suit_blue:  { v: 'n', t: "The blue sealed suit. Level B." },
+  suit_white: { v: 'n', t: "The white suit with orange stripes. Level C." },
+  dock_intro: { v: 'n', t: "Here we are at the dock. Your friends Pip, Moss and Beep are waiting. Tap a friend to talk. Tap the map to see the island." },
+  pip_1:      { v: 'p', t: "Hi! I'm Pip. Let's explore the island together!" },
+  pip_2:      { v: 'p', t: "Our tent camp is over on the left. We can build our tent and make s'mores there!" },
+  moss_1:     { v: 'm', t: "Hello, I'm Moss. Look, there are old stone ruins in the middle of the island, with sheep skulls." },
+  moss_2:     { v: 'm', t: "Stay close to your friends, and keep your suit zipped up!" },
+  beep_1:     { v: 'b', t: "Beep boop! I'm Beep. I have a scanner. The bunker door is up on the hill." },
+  beep_2:     { v: 'b', t: "The Charlie bomb site is on the right side of the island. We can read the picture signs there!" },
+  at_camp:    { v: 'p', t: "This is our camp! Soon we'll build our tent and cook s'mores on the campfire." },
+  at_ruins:   { v: 'm', t: "These are the old ruins. Look at the sheep skulls and bones. They're very old and dry." },
+  at_charlie: { v: 'b', t: "This is the Charlie bomb site. Look at the arrows on the big board. Soon we'll play the sign reading game here!" },
+  at_bunker:  { v: 'n', t: "This is the door to the underground bunker lab. The stairs go down. We'll open the lab soon. Come back later!" },
+  at_facility:{ v: 'm', t: "These are the old facility buildings. Nobody lives here now." },
+  at_dock:    { v: 'n', t: "The dock. This is where our boat brought us." },
+  map_open:   { v: 'n', t: "This is the island map. Tap a picture to hear about that place." },
+  sea_edge:   { v: 'n', t: "Careful! That's the sea. Let's stay on the island." },
+};

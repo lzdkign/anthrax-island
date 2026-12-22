@@ -1,0 +1,249 @@
+// ANTHRAX ISLAND v0.1 — audio-first overnight island explorer for kids (three.js r170).
+import * as THREE from 'three';
+import { loadAssets } from './assets.js';
+import { buildTerrain, buildSea, buildSky, Grass, heightAt, walkable, inland, pathDist, SITES, solids } from './island.js';
+import { buildLandmarks } from './build.js';
+import { Figure } from './figure.js';
+import { Controls } from './controls.js';
+import { Voice } from './voice.js';
+import { LINES } from './lines.js';
+
+const $ = s => document.querySelector(s);
+const Q = new URLSearchParams(location.search);
+const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+const bar = $('#loadbar i');
+
+const canvas = $('#view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, 1, .1, 3200);
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 72 : 58; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
+
+const controls = new Controls(camera, canvas, $('#stick'), $('#stick-knob'));
+Voice.init();
+const cap = $('#caption');
+Voice.on((ev, id) => { if (ev === 'change') { cap.textContent = LINES[id] ? LINES[id].t : ''; cap.classList.add('on'); } else cap.classList.remove('on'); });
+
+const save = (() => { try { return JSON.parse(localStorage.getItem('anthrax.v1')) || {}; } catch (e) { return {}; } })();
+const saveWrite = () => { try { localStorage.setItem('anthrax.v1', JSON.stringify(save)); } catch (e) { } };
+
+let hero, friends = [], light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
+const clock = new THREE.Clock();
+const anim = [];
+
+// ---------- characters ----------
+class Walker {
+  constructor(kind, suitId) { this.fig = new Figure(kind); this.fig.dress(suitId); scene.add(this.fig.root); this.pos = new THREE.Vector3(); this.vel = new THREE.Vector2(); this.heading = 0; this.speed = 0; }
+  place(x, z, h = 0) { this.pos.set(x, heightAt(x, z), z); this.heading = h; this.vel.set(0, 0); this.sync(); }
+  sync() { this.fig.root.position.copy(this.pos); this.fig.root.rotation.y = this.heading; }
+}
+function groundY(x, z) {
+  // dock deck
+  const d = landmarks && landmarks.dock;
+  if (d && Math.abs(x - SITES.dock.x) < 1.6 && z > d.z0 - 3 && z < d.end + 1) return Math.max(d.deckY, heightAt(x, z));
+  return heightAt(x, z);
+}
+function onDock(x, z) { const d = landmarks.dock; return Math.abs(x - SITES.dock.x) < 1.6 && z > d.z0 - 3 && z < d.end + 1; }
+
+const FRIENDS = [
+  { id: 'pip', name: 'Pip', suit: 'blue', dx: -2.4, dz: -3.2, lines: ['pip_1', 'pip_2'] },
+  { id: 'moss', name: 'Moss', suit: 'olive', dx: 2.4, dz: -3.4, lines: ['moss_1', 'moss_2'] },
+  { id: 'beep', name: 'Beep', suit: 'white', dx: 0, dz: -5.6, lines: ['beep_1', 'beep_2'] },
+];
+
+// ---------- cues: tappable signs / props with spoken lines + picture bubble ----------
+const CUES = []; // {obj, line, pic, r}
+function addCue(obj, line, pic, r = 6) { CUES.push({ obj, line, pic, r }); }
+
+// ---------- beacons ----------
+const beacons = {};
+function beacon(id, x, z, color) {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .75, side: THREE.DoubleSide, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = .12; g.add(ring);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, .6, 14, 16, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beam.position.y = 7; g.add(beam);
+  g.position.set(x, heightAt(x, z), z); scene.add(g);
+  beacons[id] = { g, ring }; return g;
+}
+
+// ---------- build ----------
+async function boot() {
+  try {
+    await loadAssets(renderer, p => bar.style.width = (p * 100).toFixed(0) + '%');
+    light = buildSky(scene, renderer, isMobile);
+    buildTerrain(scene); sea = buildSea(scene);
+    landmarks = buildLandmarks(scene);
+    grass = new Grass(scene, { perTile: isMobile ? 650 : 1000, mask: (x, z) => {
+      const h = heightAt(x, z); if (h < 1.6 || inland(x, z) < .03) return 0;
+      if (pathDist(x, z) < 1.8) return .15;
+      for (const s of Object.values(SITES)) if (Math.hypot(x - s.x, z - s.z) < s.r * .75) return .2;
+      return .95;
+    } });
+    hero = new Walker('eli', suit || 'yellow');
+    const D = SITES.dock, dz = landmarks.dock.z0 - 1;
+    hero.place(D.x, dz, Math.PI);
+    for (const f of FRIENDS) {
+      const w = new Walker('eli', f.suit); w.place(D.x + f.dx, dz + f.dz, 0); w.info = f; w.n = 0; friends.push(w);
+      solids.push({ x: w.pos.x, z: w.pos.z, r: .55 });
+    }
+    // beacons + cues at landmarks
+    const bc = { camp: 0xffc23a, ruins: 0xbfe3ff, bunker: 0xffe27a, charlie: 0xff7a5a, facility: 0xc8f0a0, dock: 0xffffff };
+    for (const [id, s] of Object.entries(SITES)) beacon(id, s.x, id === 'bunker' ? s.z + 5 : s.z, bc[id]);
+    setupCues();
+    buildMapPins();
+    controls.snapBehind(hero.heading);
+    $('#intro').classList.add('ready'); $('#enter').disabled = false;
+    window.__ready = true;
+    if (Q.get('skip')) { startGame(Q.get('suit') || suit || 'yellow'); }
+  } catch (e) { console.error(e); window.__error = String(e && e.stack || e); }
+}
+
+function setupCues() {
+  const pic = { camp: 'tent-camp', ruins: 'ruins-bones', charlie: 'charlie-bomb-site', bunker: 'bunker-entrance', facility: 'bunker-entrance', dock: 'map-aerial' };
+  scene.traverse(o => { });
+  for (const id of Object.keys(SITES)) addCue({ site: id }, 'at_' + id, pic[id], SITES[id].r);
+}
+
+// ---------- UI flow ----------
+function startGame(s) {
+  suit = s; save.suit = s; saveWrite();
+  hero.fig.dress(s); $('#suitbadge img').src = 'assets/concepts/card-' + ({ yellow: 'scout', blue: 'pip', white: 'beep' }[s]) + '.jpg';
+  $('#intro').classList.add('gone'); $('#suits').classList.remove('on');
+  document.body.classList.add('playing'); started = true; phase = 'play';
+  Voice.play('dock_intro');
+}
+$('#enter').addEventListener('click', () => {
+  Voice.unlock();
+  $('#intro').classList.add('gone');
+  if (suit && Q.get('resume') !== '0' && save.suit) { /* still show picker so kids can choose */ }
+  $('#suits').classList.add('on'); phase = 'suits'; Voice.play('welcome');
+});
+let picked = null;
+document.querySelectorAll('.suitcard').forEach(b => b.addEventListener('click', () => {
+  picked = b.dataset.suit; document.querySelectorAll('.suitcard').forEach(x => x.classList.toggle('sel', x === b));
+  $('#suitgo').classList.add('ready'); Voice.play('suit_' + picked);
+  hero.fig.dress(picked);
+}));
+$('#suitgo').addEventListener('click', () => { if (!picked) return; if (phase === 'suits') startGame(picked); else { suit = picked; save.suit = suit; saveWrite(); hero.fig.dress(suit); $('#suitbadge img').src = 'assets/concepts/card-' + ({ yellow: 'scout', blue: 'pip', white: 'beep' }[suit]) + '.jpg'; $('#suits').classList.remove('on'); phase = 'play'; } });
+$('#suitbtn').addEventListener('click', () => { picked = suit; document.querySelectorAll('.suitcard').forEach(x => x.classList.toggle('sel', x.dataset.suit === suit)); $('#suitgo').classList.add('ready'); $('#suits').classList.add('on'); phase = 'suits2'; Voice.play('pick_suit'); });
+$('#suitbadge').addEventListener('click', () => $('#suitbtn').click());
+$('#replay').addEventListener('click', () => Voice.replay());
+
+// map
+const PICS = { dock: 'map-aerial', camp: 'tent-camp', ruins: 'ruins-bones', bunker: 'bunker-entrance', charlie: 'charlie-bomb-site', facility: 'bunker-entrance' };
+function buildMapPins() {
+  const m = $('#mo-map');
+  for (const [id, s] of Object.entries(SITES)) {
+    const b = document.createElement('button'); b.className = 'pin'; b.dataset.site = id; b.setAttribute('aria-label', s.name);
+    b.style.left = (s.pin[0] * 100) + '%'; b.style.top = (s.pin[1] * 100) + '%';
+    b.innerHTML = '<img src="assets/concepts/' + PICS[id] + '.jpg" alt="">';
+    b.addEventListener('click', () => Voice.play('at_' + id));
+    m.appendChild(b);
+  }
+  const me = document.createElement('div'); me.className = 'pin me'; me.id = 'mepin'; m.appendChild(me);
+}
+function updateMePin() {
+  // world -> aerial image mapping (approx; tuned to the concept map)
+  const u = .5 + hero.pos.x / 290, v = .56 + hero.pos.z / 170;
+  const me = $('#mepin'); me.style.left = (u * 100) + '%'; me.style.top = (v * 100) + '%';
+}
+$('#mapbtn').addEventListener('click', () => { updateMePin(); $('#mapov').classList.add('on'); Voice.play('map_open'); });
+$('#mapov .close').addEventListener('click', () => $('#mapov').classList.remove('on'));
+
+// ---------- talking ----------
+const bub = $('#talkbub'); let bubTarget = null, bubT = 0;
+function showBubble(obj3, pic, text, secs = 4.5) {
+  bub.querySelector('img').src = 'assets/concepts/' + pic + '.jpg'; bub.querySelector('span').textContent = text || '';
+  bub.classList.add('on'); bubTarget = obj3; bubT = secs;
+}
+function placeBubble() {
+  if (!bubTarget) return;
+  bubT -= clock.getDelta0 || 0;
+  const p = bubTarget.clone(); p.y += 1.75; p.project(camera);
+  bub.style.left = ((p.x * .5 + .5) * innerWidth) + 'px'; bub.style.top = ((-p.y * .5 + .5) * innerHeight) + 'px';
+  if (bubT <= 0 || p.z > 1) { bub.classList.remove('on'); bubTarget = null; }
+}
+function talkFriend(f) {
+  const L = f.info.lines[f.n % f.info.lines.length]; f.n++;
+  Voice.play(L); showBubble(f.pos, 'card-' + f.info.id, f.info.name);
+}
+const ray = new THREE.Raycaster();
+function nearestFriend(maxD = 4.5) { let best = null, bd = maxD; for (const f of friends) { const d = Math.hypot(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z); if (d < bd) { bd = d; best = f; } } return best; }
+function nearestSite(maxK = 1) { let best = null, bd = 1e9; for (const [id, s] of Object.entries(SITES)) { const zz = id === 'bunker' ? s.z + 5 : s.z; const d = Math.hypot(s.x - hero.pos.x, zz - hero.pos.z); if (d < s.r * maxK && d < bd) { bd = d; best = id; } } return best; }
+controls.onTap = (cx, cy) => {
+  if (!started || phase !== 'play') return;
+  ray.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
+  for (const f of friends) { const hits = ray.intersectObject(f.fig.root, true); if (hits.length && hits[0].distance < 40) { talkFriend(f); return; } }
+  // tap near a beacon / landmark: say what it is
+  const p = new THREE.Vector3();
+  for (const c of CUES) { const s = SITES[c.obj.site]; p.set(s.x, heightAt(s.x, s.z) + 2, s.z).project(camera); const sx = (p.x * .5 + .5) * innerWidth, sy = (-p.y * .5 + .5) * innerHeight; if (p.z < 1 && Math.hypot(sx - cx, sy - cy) < 70) { Voice.play(c.line); return; } }
+};
+$('#action').addEventListener('click', () => {
+  const f = nearestFriend(); if (f) { talkFriend(f); return; }
+  const s = nearestSite(1.1); if (s) Voice.play('at_' + s);
+});
+addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'KeyE') $('#action').click(); });
+
+// ---------- loop ----------
+const said = {}; let seaSaid = -1e9, t = 0, lastSite = null;
+function update(dt) {
+  t += dt;
+  if (sea) sea.uni.uTime.value = t;
+  for (const a of (landmarks ? landmarks.anim : [])) a(t);
+  for (const b of Object.values(beacons)) { b.ring.scale.setScalar(1 + .12 * Math.sin(t * 2.2)); b.ring.material.opacity = .55 + .25 * Math.sin(t * 2.2); }
+  if (started && phase === 'play') {
+    const w = controls.wish();
+    const a = 1 - Math.exp(-dt * 7); hero.vel.x += (w.x - hero.vel.x) * a; hero.vel.y += (w.z - hero.vel.y) * a;
+    const sp = hero.vel.length(); hero.speed = sp;
+    if (sp > .05) {
+      const nx = hero.pos.x + hero.vel.x * dt, nz = hero.pos.z + hero.vel.y * dt;
+      const ok = (x, z) => onDock(x, z) || walkable(x, z);
+      if (ok(nx, nz)) { hero.pos.x = nx; hero.pos.z = nz; }
+      else if (ok(nx, hero.pos.z)) hero.pos.x = nx;
+      else if (ok(hero.pos.x, nz)) hero.pos.z = nz;
+      else if (t - seaSaid > 12 && heightAt(nx, nz) < .35) { seaSaid = t; Voice.play('sea_edge'); }
+      const want = Math.atan2(hero.vel.x, hero.vel.y); let dh = want - hero.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); hero.heading += dh * (1 - Math.exp(-dt * 10));
+    }
+    hero.pos.y = groundY(hero.pos.x, hero.pos.z); hero.sync(); hero.fig.update(dt, sp, {});
+    // friends idle, face player when near
+    for (const f of friends) {
+      const d = Math.hypot(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z);
+      if (d < 9) { const want = Math.atan2(hero.pos.x - f.pos.x, hero.pos.z - f.pos.z); let dh = want - f.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); f.heading += dh * (1 - Math.exp(-dt * 4)); }
+      f.fig.root.rotation.y = f.heading; f.fig.update(dt, 0, {});
+    }
+    controls.update(dt, hero);
+    grass.update(dt, hero.pos);
+    light.sun.position.set(hero.pos.x - 40, hero.pos.y + 70, hero.pos.z + 30); light.sun.target.position.copy(hero.pos); light.sun.target.updateMatrixWorld();
+    // landmark arrival lines
+    const s = nearestSite(.9);
+    if (s && s !== lastSite && !said[s]) { said[s] = true; if (s !== 'dock') Voice.play('at_' + s); }
+    lastSite = s;
+    const pl = $('#place'); if (s) { pl.textContent = SITES[s].name; pl.classList.add('on'); } else pl.classList.remove('on');
+    const f = nearestFriend(), ns = nearestSite(1.1);
+    $('#action').classList.toggle('on', !!(f || ns));
+  } else if (hero) {
+    // suit picker: slow orbit view of the hero on the dock with friends
+    hero.fig.update(dt, 0, {}); for (const f of friends) f.fig.update(dt, 0, {});
+    const ang = Math.PI + Math.sin(t * .15) * .35;
+    camera.position.set(hero.pos.x + Math.sin(ang) * 4.2, hero.pos.y + 1.5, hero.pos.z + Math.cos(ang) * 4.2); camera.lookAt(hero.pos.x, hero.pos.y + .75, hero.pos.z);
+    grass.update(dt, hero.pos);
+  }
+  if (bubTarget) { bubT -= dt; placeBubble(); }
+  renderer.render(scene, camera);
+  window.__frames = (window.__frames || 0) + 1;
+}
+function loop() { requestAnimationFrame(loop); update(Math.min(.05, clock.getDelta())); }
+boot(); loop();
+
+window.__game = {
+  get hero() { return hero; }, get friends() { return friends; }, SITES, get phase() { return phase; }, get suit() { return suit; },
+  teleport(x, z, h) { hero.place(x, z, h); controls.snapBehind(h); },
+  say: id => Voice.play(id), heightAt, walkable, solids,
+  look(yaw, pitch) { controls.tYaw = controls.yaw = yaw; if (pitch !== undefined) controls.tPitch = controls.pitch = pitch; },
+  get camera() { return camera; }, scene,
+};
