@@ -10,6 +10,7 @@ import { LINES } from './lines.js';
 import { createV2 } from './v02.js';
 import { mergeStatic } from './merge.js';
 import { createV3 } from './v03.js';
+import { createV4 } from './v04.js';
 
 const $ = s => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
@@ -34,7 +35,7 @@ Voice.on((ev, id) => { if (ev === 'change') { cap.textContent = LINES[id] ? LINE
 const save = (() => { try { return JSON.parse(localStorage.getItem('anthrax.v1')) || {}; } catch (e) { return {}; } })();
 const saveWrite = () => { try { localStorage.setItem('anthrax.v1', JSON.stringify(save)); } catch (e) { } };
 
-let hero, friends = [], v2 = null, v3 = null, light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
+let hero, friends = [], v2 = null, v3 = null, v4 = null, light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
 const clock = new THREE.Clock();
 const WALK = 1.35, JOG = 3.0, RUN = 5.4; let runHeld = false;
 const anim = [];
@@ -103,6 +104,7 @@ async function boot() {
     // perf: merge static scenery (not characters / vehicles / markers) into fewer draw calls
     console.info("static merge", JSON.stringify(mergeStatic(scene, [hero.fig.root, ...friends.map(f => f.fig.root), v2.atv.obj, v2.boat.obj, ...scene.children.filter(o => o.isPoints || o.isSprite)])));
     v3 = createV3({ scene, camera, renderer, hero, friends, light, landmarks, v2, started: () => started, phase: () => phase, showBubble });
+    v4 = createV4({ scene, camera, renderer, hero, friends, v2, v3, started: () => started, phase: () => phase });
     controls.snapBehind(hero.heading);
     $('#intro').classList.add('ready'); $('#enter').disabled = false;
     window.__ready = true;
@@ -189,6 +191,7 @@ function nearestFriend(maxD = 4.5) { let best = null, bd = maxD; for (const f of
 function nearestSite(maxK = 1) { let best = null, bd = 1e9; for (const [id, s] of Object.entries(SITES)) { const zz = id === 'bunker' ? s.z + 5 : s.z; const d = Math.hypot(s.x - hero.pos.x, zz - hero.pos.z); if (d < s.r * maxK && d < bd) { bd = d; best = id; } } return best; }
 controls.onTap = (cx, cy) => {
   if (!started || phase !== 'play') return;
+  if (v4 && v4.onTap(cx, cy)) return;
   ray.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
   for (const f of friends) { const hits = ray.intersectObject(f.fig.root, true); if (hits.length && hits[0].distance < 40) { talkFriend(f); return; } }
   // tap near a beacon / landmark: say what it is
@@ -196,6 +199,7 @@ controls.onTap = (cx, cy) => {
   for (const c of CUES) { const s = SITES[c.obj.site]; p.set(s.x, heightAt(s.x, s.z) + 2, s.z).project(camera); const sx = (p.x * .5 + .5) * innerWidth, sy = (-p.y * .5 + .5) * innerHeight; if (p.z < 1 && Math.hypot(sx - cx, sy - cy) < 70) { Voice.play(c.line); return; } }
 };
 $('#action').addEventListener('click', () => {
+  if (v4 && v4.onAction()) return;
   if (v2) { v2.onAction(); return; }
   const f = nearestFriend(); if (f) { talkFriend(f); return; }
   const s = nearestSite(1.1); if (s) Voice.play('at_' + s);
@@ -254,6 +258,7 @@ function update(dt) {
   }
   if (v2) v2.update(dt);
   if (v3) v3.update(dt);
+  if (v4) v4.update(dt);
   if (hero && !(started && phase === 'play')) {
     // suit picker: slow orbit view of the hero on the dock with friends
     hero.fig.update(dt, 0, {}); for (const f of friends) f.fig.update(dt, 0, {});
@@ -275,5 +280,5 @@ window.__game = {
   say: id => Voice.play(id), heightAt, walkable, solids,
   renderer,
   look(yaw, pitch) { controls.tYaw = controls.yaw = yaw; if (pitch !== undefined) controls.tPitch = controls.pitch = pitch; },
-  get camera() { return camera; }, scene, get v2() { return v2; }, get v3() { return v3; }, controls,
+  get camera() { return camera; }, scene, get v2() { return v2; }, get v3() { return v3; }, get v4() { return v4; }, controls,
 };

@@ -103,4 +103,11 @@ export const LINES = {
   sleep_go:    { v: 'n', t: "Goodnight, explorer. Sleep tight in the cozy tent." },
   morning_1:   { v: 'p', t: "Good morning! The sun is coming up, and I feel great!" },
   morning_2:   { v: 'm', t: "Rise and shine! Look at the beautiful sunrise. Let's explore!" },
+  // ---- v0.4 finds, points and gifts ----
+  dig_found_spore: { v: 'n', t: "Whoa, you dug up a sealed spore sample! Twenty-five points!" },
+  dig_found_mask:  { v: 'p', t: "Awesome! You found a vintage gas mask!" },
+  dig_found_item:  { v: 'm', t: "Cool find! I'll put that in your backpack!" },
+  gift_thanks_1:   { v: 'p', t: "Whoa, for me? Thank you so much!" },
+  gift_thanks_2:   { v: 'b', t: "Beep boop! Best gift ever! Let's keep exploring!" },
+  gift_thanks_3:   { v: 'm', t: "Thank you! You're a great friend." },
 };
