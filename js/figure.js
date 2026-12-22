@@ -251,6 +251,7 @@ export class Figure {
     return { hide: [] };
   }
   update(dt, speed, opts) { this.rig.update(dt, speed, opts); }
+  sit(dt, opts) { this.rig.sit(dt, opts); }
 }
 export { DRESS };
 
@@ -302,7 +303,7 @@ function armStripe(f, col) {
 }
 function sealedSuit(f, col, { tank = false, stripe = null, patch = null, rough = .3 } = {}) {
   const boy = f.kind === 'eli';
-  const mat = M.coated(col, rough, .45);
+  const mat = M.coated(col, rough + .08, .85); // v0.2: stronger fabric weave normal
   f.shell(['clothes'], ['body', 'upper', 'fore', 'leg'], boy ? .04 : .034, mat, 'S1' + col, { fore: .034 }, 8);
   f.shell(['body'], ['upper', 'fore', 'leg', 'body', 'neck'], boy ? .044 : .038, mat, 'S2' + col, { fore: .036, neck: .05 });
   f.shell(['body'], ['hand'], .013, M.rubber(0x1d1d1f, .5), 'S3');

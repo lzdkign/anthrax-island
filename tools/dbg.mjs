@@ -1,0 +1,15 @@
+import { chromium } from '/var/tmp/sand-playwright-runtime/476465a9273b94f67586ae2a0c6fc979/node_modules/playwright-core/index.mjs';
+const OUT = '/workspace/anthrax-island-shots';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errs = []; page.on('console', m => { if (['error','warning'].includes(m.type())) errs.push(m.type() + ': ' + m.text()); });
+page.on('pageerror', e => errs.push('pageerror: ' + e.message));
+page.on('requestfailed', r => errs.push('reqfail ' + r.url())); page.on('response', r => { if (r.status() >= 400) errs.push('http ' + r.status() + ' ' + r.url()); });
+await page.goto((process.env.URL || 'http://localhost:8821/') + '?skip=1');
+await page.waitForFunction(() => window.__ready || window.__error, null, { timeout: 300000 });
+await page.waitForTimeout(4000);
+console.log(await page.evaluate(() => window.__error || ''));
+console.log(JSON.stringify(await page.evaluate(() => window.__game.v2 && window.__game.v2.debug())));
+await page.screenshot({ path: OUT + '/dbg-v02-dock.png', timeout: 180000 });
+console.log('ERRORS:', errs.length ? [...new Set(errs)].slice(0, 25).join('\n') : 'none');
+await browser.close();

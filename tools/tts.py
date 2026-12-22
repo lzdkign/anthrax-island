@@ -3,7 +3,7 @@
 import json, os, re, urllib.request, hashlib, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 key = os.environ['ELEVENLABS_API_KEY']
-VOICES = {'n': 'JBFqnCBsd6RMkjVDRZzb', 'p': 'iP95p4xoKVk53GoZ742B', 'm': 'iP95p4xoKVk53GoZ742B', 'b': 'iP95p4xoKVk53GoZ742B'}
+VOICES = {'n': 'JBFqnCBsd6RMkjVDRZzb', 'p': 'cgSgspJ2msm6clMCkdW9', 'm': 'Xb7hH8MSUJpSbSDYk0k2', 'b': 'TX3LPaxmHKxFdv7VOQHJ'}
 src = open(f'{R}/js/lines.js').read()
 lines = {m.group(1): (m.group(2), m.group(3)) for m in re.finditer(r"^\s*(\w+):\s*\{ v: '(\w)', t: \"(.*?)\" \},?$", src, re.M)}
 man_p = f'{R}/tools/tts_manifest.json'

@@ -265,9 +265,14 @@ function buildBunker(scene, anim) {
   const frameR = box(1.4, 4.6, 3, MAT.concreteOld); frameR.position.set(2.6, 2.3, 0); g.add(frameR);
   const lint = box(6.6, 1.2, 3.2, MAT.concreteOld); lint.position.set(0, 4.6, 0); g.add(lint);
   const back = box(4, 4.2, .3, MAT.dark); back.position.set(0, 2, -4.5); g.add(back);
+  // v0.2: dark tunnel interior so the stairs read as going underground
+  const tun = new THREE.MeshStandardMaterial({ color: 0x1a1b1a, roughness: 1 });
+  const ceil = box(4.0, .3, 5.2, tun); ceil.position.set(0, 3.95, -2.6); g.add(ceil);
+  for (const sx of [-1, 1]) { const tw = box(.25, 4.4, 5.2, tun); tw.position.set(sx * 1.85, 1.6, -2.6); g.add(tw); }
+  const tunFloor = box(3.6, .2, 1.6, tun); tunFloor.position.set(0, -3.0, -4.4); g.add(tunFloor);
   // grassy mound over and behind the portal
   const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), new THREE.MeshStandardMaterial({ map: tx('island_grass', 'c', 3), normalMap: tx('island_grass', 'n', 3), roughness: 1, color: 0xffffff }));
-  mound.scale.set(11, 6.2, 9); mound.position.set(0, .2, -7.5); mound.receiveShadow = mound.castShadow = true; g.add(mound);
+  mound.scale.set(11, 6.2, 8); mound.position.set(0, .2, -9.6); // v0.2: pushed back so the doorway shows a dark stairwell, not mound grass mound.receiveShadow = mound.castShadow = true; g.add(mound);
   // stair well going down: steps + side walls
   const steps = 12;
   for (let i = 0; i < steps; i++) { const s = box(3.6, .25, .42, MAT.concrete); s.position.set(0, -.05 - i * .24, .9 - i * .42); g.add(s); }

@@ -7,6 +7,7 @@ import { Figure } from './figure.js';
 import { Controls } from './controls.js';
 import { Voice } from './voice.js';
 import { LINES } from './lines.js';
+import { createV2 } from './v02.js';
 
 const $ = s => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
@@ -31,7 +32,7 @@ Voice.on((ev, id) => { if (ev === 'change') { cap.textContent = LINES[id] ? LINE
 const save = (() => { try { return JSON.parse(localStorage.getItem('anthrax.v1')) || {}; } catch (e) { return {}; } })();
 const saveWrite = () => { try { localStorage.setItem('anthrax.v1', JSON.stringify(save)); } catch (e) { } };
 
-let hero, friends = [], light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
+let hero, friends = [], v2 = null, light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
 const clock = new THREE.Clock();
 const WALK = 1.35, JOG = 3.0, RUN = 5.4; let runHeld = false;
 const anim = [];
@@ -90,13 +91,13 @@ async function boot() {
     hero.place(D.x, dz, Math.PI);
     for (const f of FRIENDS) {
       const w = new Walker('eli', f.suit); w.place(D.x + f.dx, dz + f.dz, 0); w.info = f; w.n = 0; friends.push(w);
-      solids.push({ x: w.pos.x, z: w.pos.z, r: .55 });
     }
     // beacons + cues at landmarks
     const bc = { camp: 0xffc23a, ruins: 0xbfe3ff, bunker: 0xffe27a, charlie: 0xff7a5a, facility: 0xc8f0a0, dock: 0xffffff };
     for (const [id, s] of Object.entries(SITES)) { if (id === 'dock') continue; beacon(id, s.x, id === 'bunker' ? s.z + 5 : s.z, bc[id]); }
     setupCues();
     buildMapPins();
+    v2 = createV2({ scene, camera, controls, hero, friends, landmarks, groundY, onDock, nearestSite, nearestFriend, runHeld: () => runHeld, started: () => started, phase: () => phase, resetSaid: id => { for (const k of Object.keys(said)) delete said[k]; said[id] = true; lastSite = id; } });
     controls.snapBehind(hero.heading);
     $('#intro').classList.add('ready'); $('#enter').disabled = false;
     window.__ready = true;
@@ -143,7 +144,7 @@ function buildMapPins() {
     const b = document.createElement('button'); b.className = 'pin'; b.dataset.site = id; b.setAttribute('aria-label', s.name);
     b.style.left = (s.pin[0] * 100) + '%'; b.style.top = (s.pin[1] * 100) + '%';
     b.innerHTML = '<img src="assets/concepts/' + PICS[id] + '.jpg" alt="">';
-    b.addEventListener('click', () => Voice.play('at_' + id));
+    b.addEventListener('click', () => { if (v2) v2.travelTo(id); else Voice.play('at_' + id); });
     m.appendChild(b);
   }
   const me = document.createElement('div'); me.className = 'pin me'; me.id = 'mepin'; m.appendChild(me);
@@ -152,6 +153,11 @@ function updateMePin() {
   // world -> aerial image mapping (approx; tuned to the concept map)
   const u = .5 + hero.pos.x / 290, v = .54 + hero.pos.z / 370;
   const me = $('#mepin'); me.style.left = (u * 100) + '%'; me.style.top = (v * 100) + '%';
+  document.querySelectorAll('#mo-map .pin.here').forEach(p => p.classList.remove('here'));
+  let near = null;
+  for (const [id, s] of Object.entries(SITES)) if (Math.hypot((s.pin[0] - u) * 1.78, s.pin[1] - v) < .075) near = id;
+  me.classList.toggle('hidden', !!near);
+  if (near) document.querySelector('#mo-map .pin[data-site="' + near + '"]').classList.add('here');
 }
 $('#mapbtn').addEventListener('click', () => { updateMePin(); $('#mapov').classList.add('on'); Voice.play('map_open'); });
 $('#mapov .close').addEventListener('click', () => $('#mapov').classList.remove('on'));
@@ -169,7 +175,7 @@ function placeBubble() {
   bub.style.left = ((p.x * .5 + .5) * innerWidth) + 'px'; bub.style.top = ((-p.y * .5 + .5) * innerHeight) + 'px';
   if (bubT <= 0 || p.z > 1) { bub.classList.remove('on'); bubTarget = null; }
 }
-function talkFriend(f) {
+function talkFriend(f) { if (v2) { v2.talk(f); return; }
   const L = f.info.lines[f.n % f.info.lines.length]; f.n++;
   Voice.play(L); showBubble(f.pos, 'card-' + f.info.id, f.info.name);
 }
@@ -185,6 +191,7 @@ controls.onTap = (cx, cy) => {
   for (const c of CUES) { const s = SITES[c.obj.site]; p.set(s.x, heightAt(s.x, s.z) + 2, s.z).project(camera); const sx = (p.x * .5 + .5) * innerWidth, sy = (-p.y * .5 + .5) * innerHeight; if (p.z < 1 && Math.hypot(sx - cx, sy - cy) < 70) { Voice.play(c.line); return; } }
 };
 $('#action').addEventListener('click', () => {
+  if (v2) { v2.onAction(); return; }
   const f = nearestFriend(); if (f) { talkFriend(f); return; }
   const s = nearestSite(1.1); if (s) Voice.play('at_' + s);
 });
@@ -198,7 +205,12 @@ function update(dt) {
   if (sea) sea.uni.uTime.value = t;
   for (const a of (landmarks ? landmarks.anim : [])) a(t);
   for (const b of Object.values(beacons)) { b.ring.scale.setScalar(1 + .12 * Math.sin(t * 2.2)); b.ring.material.opacity = .55 + .25 * Math.sin(t * 2.2); }
-  if (started && phase === 'play') {
+  if (started && phase === 'play' && v2 && v2.mode() !== 'foot') {
+    // driving: v2 handles vehicle, crew seats and camera
+    grass.update(dt, hero.pos);
+    light.sun.position.set(hero.pos.x - 40, hero.pos.y + 70, hero.pos.z + 30); light.sun.target.position.copy(hero.pos); light.sun.target.updateMatrixWorld();
+    const s = nearestSite(.9); const pl = $('#place'); if (s && v2.mode() === 'atv') { pl.textContent = SITES[s].name; pl.classList.add('on'); } else pl.classList.remove('on');
+  } else if (started && phase === 'play') {
     const w = controls.wish();
     const mag = Math.min(1, Math.hypot(w.x, w.z) / controls.maxSpeed);
     const sprint = runHeld || controls.keys.ShiftLeft || controls.keys.ShiftRight;
@@ -225,12 +237,6 @@ function update(dt) {
     }
     const runK = THREE.MathUtils.clamp((sp - JOG) / (RUN - JOG), 0, 1);
     hero.pos.y = groundY(hero.pos.x, hero.pos.z); hero.sync(); hero.fig.update(dt, sp, { stride: .40 + runK * .22, lean: runK * .16 });
-    // friends idle, face player when near
-    for (const f of friends) {
-      const d = Math.hypot(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z);
-      if (d < 9) { const want = Math.atan2(hero.pos.x - f.pos.x, hero.pos.z - f.pos.z); let dh = want - f.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); f.heading += dh * (1 - Math.exp(-dt * 4)); }
-      f.fig.root.rotation.y = f.heading; f.fig.update(dt, 0, {});
-    }
     controls.update(dt, hero);
     grass.update(dt, hero.pos);
     light.sun.position.set(hero.pos.x - 40, hero.pos.y + 70, hero.pos.z + 30); light.sun.target.position.copy(hero.pos); light.sun.target.updateMatrixWorld();
@@ -239,9 +245,10 @@ function update(dt) {
     if (s && s !== lastSite && !said[s]) { said[s] = true; if (s !== 'dock') Voice.play('at_' + s); }
     lastSite = s;
     const pl = $('#place'); if (s) { pl.textContent = SITES[s].name; pl.classList.add('on'); } else pl.classList.remove('on');
-    const f = nearestFriend(), ns = nearestSite(1.1);
-    $('#action').classList.toggle('on', !!(f || ns));
-  } else if (hero) {
+
+  }
+  if (v2) v2.update(dt);
+  if (hero && !(started && phase === 'play')) {
     // suit picker: slow orbit view of the hero on the dock with friends
     hero.fig.update(dt, 0, {}); for (const f of friends) f.fig.update(dt, 0, {});
     const ang = Math.PI + Math.sin(t * .15) * .35;
@@ -249,6 +256,7 @@ function update(dt) {
     grass.update(dt, hero.pos);
   }
   if (bubTarget) { bubT -= dt; placeBubble(); }
+  if (window.__cam) { camera.position.set(...window.__cam.p); camera.lookAt(...window.__cam.l); }
   renderer.render(scene, camera);
   window.__frames = (window.__frames || 0) + 1;
 }
@@ -260,5 +268,5 @@ window.__game = {
   teleport(x, z, h) { hero.place(x, z, h); controls.snapBehind(h); },
   say: id => Voice.play(id), heightAt, walkable, solids,
   look(yaw, pitch) { controls.tYaw = controls.yaw = yaw; if (pitch !== undefined) controls.tPitch = controls.pitch = pitch; },
-  get camera() { return camera; }, scene,
+  get camera() { return camera; }, scene, get v2() { return v2; }, controls,
 };

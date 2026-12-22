@@ -146,6 +146,16 @@ export class Rig {
     obj.applyMatrix4(inv); b.add(obj); return obj;
   }
   // procedural gait: speed in m/s, stride (one step) in m
+  // seated pose for vehicles: thighs forward, knees bent, hands toward the lap / wheel
+  sit(dt, { driver = false } = {}) {
+    const B = this.bones, e = 1 - Math.exp(-dt * 10), L = (b, x, y = 0, z = 0) => { b.rotation.x += (x - b.rotation.x) * e; b.rotation.y += (y - b.rotation.y) * e; b.rotation.z += (z - b.rotation.z) * e; };
+    this.walkAmt += (0 - this.walkAmt) * e; this.t = (this.t || 0) + dt;
+    L(B.hipL, -1.5); L(B.hipR, -1.5); L(B.knL, 1.45); L(B.knR, 1.45); L(B.anL, .1); L(B.anR, .1);
+    const sh = driver ? -1.0 : -.5;
+    L(B.shL, sh, 0, -.08); L(B.shR, sh, 0, .08); L(B.elL, driver ? -.55 : -.9); L(B.elR, driver ? -.55 : -.9);
+    L(B.chest, .05); L(B.neck, 0); L(B.head, 0); L(B.pelvis, 0);
+    B.pelvis.position.y += ((this.J.pelvis.y - .03) - B.pelvis.position.y) * e;
+  }
   update(dt, speed, { stride = .42, armsForward = 0, shamble = 0, lean = 0 } = {}) {
     const B = this.bones;
     const target = Math.min(1, speed / .35); this.walkAmt += (target - this.walkAmt) * (1 - Math.exp(-dt * 8));
