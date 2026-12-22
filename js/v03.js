@@ -206,6 +206,8 @@ export function createV3(ctx) {
   }
 
   // ---------- sleep ----------
+  // map travel to camp lands ~8 m from the camp centre / ~11 m from the tent, so 'at camp' counts for the sleep button
+  function atCamp() { return Math.hypot(hero.pos.x - C.x, hero.pos.z - C.z) < C.r; }
   function nearTent(r = 4.2) { return Math.hypot(hero.pos.x - TENT.x, hero.pos.z - TENT.z) < r || Math.hypot(hero.pos.x - C.x, hero.pos.z - C.z) < 3.0; }
   function startSleep() {
     if (sleepT >= 0 || !playing() || ctx.v2.mode() !== 'foot') return false;
@@ -225,7 +227,7 @@ export function createV3(ctx) {
     const who = Math.random() < .5 ? 'pip' : 'moss';
     say(who === 'pip' ? 'morning_1' : 'morning_2', who);
   }
-  sleepBtn.addEventListener('click', () => { if (sleepT >= 0) return; ac(); if (nearTent(9)) startSleep(); else ctx.v2.travelTo('camp'); });
+  sleepBtn.addEventListener('click', () => { if (sleepT >= 0) return; ac(); if (nearTent(9) || atCamp()) startSleep(); else ctx.v2.travelTo('camp'); });
   timeBtn.addEventListener('click', () => {
     const presets = [17.9, 22, 6.5, 11];
     const idx = presets.findIndex(p => Math.abs(p - hour) < .05);

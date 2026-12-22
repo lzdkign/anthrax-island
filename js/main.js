@@ -179,7 +179,10 @@ function placeBubble() {
   if (!bubTarget) return;
   bubT -= clock.getDelta0 || 0;
   const p = bubTarget.clone(); p.y += 1.75; p.project(camera);
-  bub.style.left = ((p.x * .5 + .5) * innerWidth) + 'px'; bub.style.top = ((-p.y * .5 + .5) * innerHeight) + 'px';
+  // keep the whole bubble on screen (was clipped off the left edge when the speaker stood near the screen edge)
+  let sx = (p.x * .5 + .5) * innerWidth, sy = (-p.y * .5 + .5) * innerHeight;
+  const bw = bub.offsetWidth / 2; sx = Math.min(Math.max(sx, bw + 6), innerWidth - bw - 6); sy = Math.min(Math.max(sy, bub.offsetHeight + 6), innerHeight - 6);
+  bub.style.left = sx + 'px'; bub.style.top = sy + 'px';
   if (bubT <= 0 || p.z > 1) { bub.classList.remove('on'); bubTarget = null; }
 }
 function talkFriend(f) { if (v2) { v2.talk(f); return; }
