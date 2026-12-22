@@ -41,6 +41,32 @@ export function createV2(ctx) {
 
   const dust = new Particles(scene, 90, { color: 0xb9a98a, size: 1.6, opacity: .55 });
   const wake = new Particles(scene, 160, { color: 0xf4fbff, size: 1.3, opacity: .7 });
+  // subtle flat foam V-wake behind the outboard, only visible while the raft is moving
+  const wakePlane = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 256);
+    for (const sx of [-1, 1]) {
+      const grd = g.createLinearGradient(0, 0, 0, 256);
+      grd.addColorStop(0, 'rgba(255,255,255,.85)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g.strokeStyle = grd; g.lineWidth = 14; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(128, 6); g.lineTo(128 + sx * 100, 250); g.stroke();
+    }
+    const mid = g.createLinearGradient(0, 0, 0, 256); mid.addColorStop(0, 'rgba(255,255,255,.5)'); mid.addColorStop(.7, 'rgba(255,255,255,0)');
+    g.fillStyle = mid; g.beginPath(); g.moveTo(128, 6); g.lineTo(200, 250); g.lineTo(56, 250); g.closePath(); g.fill();
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0 }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, .03, -5.4); m.visible = false; m.renderOrder = 2; boat.obj.add(m); return m;
+  })();
+  let wakeK = 0;
+  function updateWakePlane(dt) {
+    const sp = mode === 'boat' ? Math.abs(boat.speed) : 0;
+    const want = sp > .3 ? Math.min(1, (sp - .3) / 3) : 0;
+    wakeK += (want - wakeK) * (1 - Math.exp(-dt * 2.5));
+    if (wakeK < .01) wakeK = 0;
+    wakePlane.visible = wakeK > 0;
+    wakePlane.material.opacity = .6 * wakeK;
+    wakePlane.scale.set(.55 + .45 * wakeK, .35 + .65 * wakeK, 1);
+    wakePlane.position.z = -1.9 - 3.5 * wakePlane.scale.y;
+  }
   const sndATV = new EngineSound('atv'), sndBoat = new EngineSound('boat');
 
   // markers: bobbing icons above ATV and raft
@@ -247,7 +273,7 @@ export function createV2(ctx) {
   function exitBoat() {
     mode = 'foot'; boat.speed = 0; boat.x = boatHome.x; boat.z = boatHome.z; boat.h = Math.PI; unseatCrew();
     hero.place(DX, D.end - 4, Math.PI); controls.snapBehind(hero.heading); controls.dist = 3.1;
-    placeCrewAround(DX, D.z0 - 2, DX, D.z0 - 12, 2.4);
+    placeCrewAround(hero.pos.x, hero.pos.z, hero.pos.x, hero.pos.z - 6, 2.2); // crew step off the raft onto the dock beside the explorer
     Voice.play('boat_out'); updateButtons();
   }
   let hintT = 0, hintSaid = false;
@@ -334,6 +360,7 @@ export function createV2(ctx) {
     boat.roll += ((Math.sin(t * 1.3) * .035 + clamp(yawRate * boat.speed * .05, -.16, .16)) - boat.roll) * (1 - Math.exp(-dt * 3));
     boat.obj.position.set(boat.x, bob, boat.z); boat.obj.rotation.set(0, 0, 0); boat.obj.rotateY(boat.h); boat.obj.rotateX(-clamp(boat.speed * .012, -.06, .06) + Math.sin(t * 1.9) * .02); boat.obj.rotateZ(boat.roll);
     boat.obj.userData.prop.rotation.z += dt * (6 + Math.abs(boat.speed) * 6);
+    updateWakePlane(dt);
     if (boat.speed > .8) for (let i = 0; i < 2; i++) if (Math.random() < dt * 40) {
       const side = i ? 1 : -1; const bx = boat.x - Math.sin(boat.h) * 2.6 + Math.cos(boat.h) * side * .3, bz = boat.z - Math.cos(boat.h) * 2.6 - Math.sin(boat.h) * side * .3;
       wake.emit(new THREE.Vector3(bx, .05, bz), new THREE.Vector3(-Math.sin(boat.h) * boat.speed * .1 + Math.cos(boat.h) * side * .8, 0, -Math.cos(boat.h) * boat.speed * .1 - Math.sin(boat.h) * side * .8), 1.6 + Math.random());
@@ -437,10 +464,12 @@ export function createV2(ctx) {
   let lastSite = null, nearSaid = { atv: false, boat: false };
   function update(dt) {
     t += dt;
+    if (mode === 'atv' || mode === 'boat') { const v = mode === 'atv' ? atv : boat; for (const w of [hero, ...friends]) if (w.fig.root.parent !== v.obj) seatCrew(v); }
     if (mode === 'atv') updateATV(dt); else if (mode === 'boat') updateBoat(dt);
     else {
       updateCrew(dt); syncATV(dt);
       // moored raft bob
+      updateWakePlane(dt);
       boat.obj.position.set(boat.x, Math.sin(t * 1.4) * .06, boat.z); boat.obj.rotation.set(Math.sin(t * 1.1) * .02, boat.h, Math.sin(t * 1.7) * .03);
       sndATV.set(false, 0, 1, 0); sndBoat.set(false, 0, 1, 0);
     }

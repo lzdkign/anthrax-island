@@ -115,10 +115,7 @@ function buildDock(scene) {
     const beam = box(.18, .22, len + 3, MAT.wood); beam.position.set(sx * (w / 2 - .15), deckY - .15, z0 - 3 + (len) / 2); g.add(beam);
     for (let i = 0; i < 7; i++) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, 4, 10), MAT.wood); post.position.set(sx * (w / 2 - .1), deckY - 2, z0 - 2.5 + i * 3.6); post.castShadow = true; g.add(post); }
   }
-  // small boat tied at the end
-  const boat = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(.8, 2.6, 6, 14), new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: .4 })); hull.rotation.x = Math.PI / 2; hull.scale.set(1, 1, .55); boat.add(hull);
-  boat.position.set(w / 2 + 1.2, .1, z0 + len - 5); boat.rotation.y = .05; g.add(boat);
+  // v0.2: old white placeholder dinghy removed; the motorized expedition raft (vehicles.js) is moored here
   g.position.set(S.x, 0, 0); scene.add(g);
   return { z0, deckY, end: z0 + len - 4 };
 }
@@ -203,7 +200,7 @@ function buildRuins(scene) {
     [-6, -4, 0, 6, 3.6], [-3, -7, Math.PI / 2, 6, 3.2], [5, -5, .1, 5, 1.6], [7, -1, Math.PI / 2, 6, 2.4],
     [-7, 3, Math.PI / 2, 5, 1.2], [1, 6, 0, 7, .9],
   ];
-  for (const [x, z, r, len, h] of walls) { const w = stoneWall(len, h); w.position.set(x, Y(x, z) - .1, z); w.rotation.y = r; g.add(w); solids.push({ x: S.x + x, z: S.z + z, r: 1.0 }); }
+  for (const [x, z, r, len, h] of walls) { const w = stoneWall(len, h); w.position.set(x, Y(x, z) - .1, z); w.rotation.y = r; g.add(w); { const c = Math.cos(r), sn = Math.sin(r), hl = len / 2; solids.push({ x: S.x + x, z: S.z + z, r: .85, ax: S.x + x - c * hl, az: S.z + z + sn * hl, bx: S.x + x + c * hl, bz: S.z + z - sn * hl }); } }
   // gable wall with a doorway
   const gab = new THREE.Group();
   const l = stoneWall(1.6, 2.6); l.position.x = -1.5; gab.add(l); const rr = stoneWall(1.6, 2.6); rr.position.x = 1.5; gab.add(rr);

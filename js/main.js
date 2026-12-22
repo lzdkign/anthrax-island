@@ -8,6 +8,7 @@ import { Controls } from './controls.js';
 import { Voice } from './voice.js';
 import { LINES } from './lines.js';
 import { createV2 } from './v02.js';
+import { mergeStatic } from './merge.js';
 
 const $ = s => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
@@ -40,7 +41,7 @@ const anim = [];
 // ---------- characters ----------
 class Walker {
   constructor(kind, suitId) { this.fig = new Figure(kind); this.fig.dress(suitId); scene.add(this.fig.root); this.pos = new THREE.Vector3(); this.vel = new THREE.Vector2(); this.heading = 0; this.speed = 0; }
-  place(x, z, h = 0) { this.pos.set(x, heightAt(x, z), z); this.heading = h; this.vel.set(0, 0); this.sync(); }
+  place(x, z, h = 0) { this.pos.set(x, groundY(x, z), z); this.heading = h; this.vel.set(0, 0); this.sync(); }
   sync() { this.fig.root.position.copy(this.pos); this.fig.root.rotation.y = this.heading; }
 }
 function groundY(x, z) {
@@ -98,6 +99,8 @@ async function boot() {
     setupCues();
     buildMapPins();
     v2 = createV2({ scene, camera, controls, hero, friends, landmarks, groundY, onDock, nearestSite, nearestFriend, runHeld: () => runHeld, started: () => started, phase: () => phase, resetSaid: id => { for (const k of Object.keys(said)) delete said[k]; said[id] = true; lastSite = id; } });
+    // perf: merge static scenery (not characters / vehicles / markers) into fewer draw calls
+    console.info("static merge", JSON.stringify(mergeStatic(scene, [hero.fig.root, ...friends.map(f => f.fig.root), v2.atv.obj, v2.boat.obj, ...scene.children.filter(o => o.isPoints || o.isSprite)])));
     controls.snapBehind(hero.heading);
     $('#intro').classList.add('ready'); $('#enter').disabled = false;
     window.__ready = true;
@@ -267,6 +270,7 @@ window.__game = {
   get hero() { return hero; }, get friends() { return friends; }, SITES, get phase() { return phase; }, get suit() { return suit; },
   teleport(x, z, h) { hero.place(x, z, h); controls.snapBehind(h); },
   say: id => Voice.play(id), heightAt, walkable, solids,
+  renderer,
   look(yaw, pitch) { controls.tYaw = controls.yaw = yaw; if (pitch !== undefined) controls.tPitch = controls.pitch = pitch; },
   get camera() { return camera; }, scene, get v2() { return v2; }, controls,
 };

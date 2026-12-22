@@ -60,7 +60,7 @@ export function buildATV() {
     // fenders
     for (const z of [1.18, -1.18]) { const f = new THREE.Mesh(new THREE.TorusGeometry(.56, .07, 8, 18, Math.PI), oliveD); f.rotation.y = Math.PI / 2; f.position.set(sx * .92, .5, z); f.castShadow = true; g.add(f); }
     const skirt = box(.08, .34, 1.5, olive, .03); skirt.position.set(sx * .86, .95, 0); g.add(skirt);
-    const panel = box(.06, .3, .9, olive, .03); panel.position.set(sx * .86, 1.25, 1.15); g.add(panel);
+    const panel = box(.1, .07, .92, olive, .03); panel.position.set(sx * .8, 1.1, 1.16); panel.rotation.x = .06; panel.rotation.z = sx * .18; g.add(panel);
   }
   const bumper = tube([-.85, .62, 1.78], [.85, .62, 1.78], .045, steel); g.add(bumper);
   for (const sx of [-1, 1]) g.add(tube([sx * .8, .62, 1.78], [sx * .7, .95, 1.66], .04, steel));

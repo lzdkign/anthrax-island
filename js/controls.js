@@ -1,5 +1,6 @@
 // Touch controls (from the museum): analog joystick lower-left + drag anywhere to look; WASD/arrows + mouse on desktop.
 // Third-person: the camera follows behind the explorer, GTA-style, and swings back behind him when he walks.
+import { insideSolid } from './island.js';
 import * as THREE from 'three';
 import { heightAt } from './island.js';
 
@@ -79,8 +80,10 @@ export class Controls {
     const tgt = new THREE.Vector3(hero.pos.x, hero.pos.y + 1.0, hero.pos.z);
     const cp = Math.cos(this.pitch), dirX = Math.sin(this.yaw) * cp, dirZ = Math.cos(this.yaw) * cp, dirY = Math.sin(this.pitch);
     // keep the camera out of buildings
-    const full = this.dist, t = 1;
-    const want = Math.max(1.1, full * t - .2); this.curDist += (want - this.curDist) * (1 - Math.exp(-dt * (want < this.curDist ? 14 : 3)));
+    let full = this.dist;
+    // pull the camera in if it would end up inside a wall / building
+    for (let d = full; d > 1.1; d -= .3) { const tx = tgt.x + dirX * d, tz = tgt.z + dirZ * d; if (!insideSolid(tx, tz, .35)) { full = d; break; } if (d - .3 <= 1.1) full = 1.1; }
+    const want = Math.max(1.1, full - .2); this.curDist += (want - this.curDist) * (1 - Math.exp(-dt * (want < this.curDist ? 14 : 3)));
     const cx = tgt.x + dirX * this.curDist, cz = tgt.z + dirZ * this.curDist; let cyy = tgt.y + dirY * this.curDist;
     cyy = Math.max(cyy, heightAt(cx, cz) + .35);
     this.cam.position.set(cx, cyy, cz); this.cam.lookAt(tgt.x, tgt.y + .1, tgt.z);

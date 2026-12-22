@@ -80,9 +80,14 @@ export function heightAt(x, z) {
   HC.set(key, h); return h;
 }
 export const solids = [];
+export function distSeg(x, z, s) { const dx = s.bx - s.ax, dz = s.bz - s.az, L = dx * dx + dz * dz; let t = L ? ((x - s.ax) * dx + (z - s.az) * dz) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - (s.ax + dx * t), z - (s.az + dz * t)); }
+export function insideSolid(x, z, pad = 0) { for (const s of solids) { if (s.ax !== undefined) { if (distSeg(x, z, s) < s.r + pad) return true; } else if (s.r > 0 && Math.hypot(x - s.x, z - s.z) < s.r + pad) return true; } return false; }
 export function walkable(x, z) {
   if (heightAt(x, z) < .35) return false;
-  for (const s of solids) if (Math.hypot(x - s.x, z - s.z) < s.r) return false;
+  for (const s of solids) {
+    if (s.ax !== undefined) { if (distSeg(x, z, s) < s.r) return false; }
+    else if (Math.hypot(x - s.x, z - s.z) < s.r) return false;
+  }
   return true;
 }
 
