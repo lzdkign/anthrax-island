@@ -6,7 +6,7 @@ import { RGBELoader } from 'three/addons/RGBELoader.js';
 
 export const PEOPLE = ['eli', 'daniel'];
 export const PROPS = ['old_military_crate', 'wooden_crate_02', 'barrel_03', 'concrete_road_barrier', 'rock_moss_set_01', 'rock_07', 'boulder_01', 'stone_fire_pit'];
-export const TEXSETS = ['dry_ground_01', 'brown_mud_dry', 'cracked_concrete_wall', 'concrete_wall_006', 'green_metal_rust', 'tyvek', 'rubber', 'fabric', 'canvas', 'cotton', 'leather', 'aerial_grass_rock', 'mossy_rock', 'rocky_terrain_02', 'coast_sand_rocks_02'];
+export const TEXSETS = ['dry_ground_01', 'brown_mud_dry', 'cracked_concrete_wall', 'concrete_wall_006', 'green_metal_rust', 'tyvek', 'rubber', 'fabric', 'canvas', 'cotton', 'leather', 'aerial_grass_rock', 'mossy_rock', 'rocky_terrain_02', 'coast_sand_rocks_02', 'island_grass'];
 
 const base = (window.__ASSET_BASE || './assets/');
 export const U = (p) => (window.__ASSETS && window.__ASSETS[p]) || base + p;

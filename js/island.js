@@ -6,7 +6,7 @@ export const SEA = 0;
 // Sites laid out like the approved aerial concept: dock south, tents west, ruins middle, bunker north in the hill,
 // Charlie pad east, facility blocks north-east.
 export const SITES = {
-  dock:    { x: 0,   z: 96,  r: 9,  name: 'Dock',           pin: [.50, .93] },
+  dock:    { x: 0,   z: 96,  r: 9,  name: 'Dock',           pin: [.50, .81] },
   camp:    { x: -62, z: 44,  r: 11, name: 'Tent camp',      pin: [.215, .65] },
   ruins:   { x: -26, z: -2,  r: 13, name: 'Old ruins',      pin: [.36, .56] },
   bunker:  { x: 12,  z: -52, r: 12, name: 'Bunker entrance',pin: [.565, .40] },
@@ -116,7 +116,7 @@ export function buildTerrain(scene) {
   g.computeVertexNormals();
   const rockTex = tx('mossy_rock', 'c'), rockN = tx('mossy_rock', 'n');
   const sandTex = tx('coast_sand_rocks_02', 'c'), sandN = tx('coast_sand_rocks_02', 'n');
-  const mat = new THREE.MeshStandardMaterial({ map: tx('aerial_grass_rock', 'c'), normalMap: tx('aerial_grass_rock', 'n'), roughness: .95, vertexColors: true, color: 0xdfe6d2 });
+  const mat = new THREE.MeshStandardMaterial({ map: tx('island_grass', 'c'), normalMap: tx('island_grass', 'n'), roughness: .95, vertexColors: true, color: 0xffffff });
   mat.onBeforeCompile = sh => {
     sh.uniforms.tRock = { value: rockTex }; sh.uniforms.tSand = { value: sandTex };
     sh.uniforms.tRockN = { value: rockN }; sh.uniforms.tSandN = { value: sandN };
@@ -175,18 +175,18 @@ export function buildSky(scene, renderer, mobile) {
 function grassTexture() {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d');
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 90; i++) {
-    const bx = 8 + rnd() * 240, h = 110 + rnd() * 140, lean = (rnd() - .5) * 80, w = 2 + rnd() * 3.2;
-    const l = 30 + rnd() * 20, sat = 28 + rnd() * 22, hue = 72 + rnd() * 26;
+  for (let i = 0; i < 150; i++) {
+    const bx = 4 + rnd() * 248, h = 120 + rnd() * 130, lean = (rnd() - .5) * 110, w = 1.2 + rnd() * 2.0;
+    const l = 36 + rnd() * 18, sat = 30 + rnd() * 18, hue = 78 + rnd() * 22;
     const grd = x.createLinearGradient(0, 256, 0, 256 - h); grd.addColorStop(0, 'hsl(' + hue + ',' + sat + '%,' + (l * .5) + '%)'); grd.addColorStop(.5, 'hsl(' + hue + ',' + sat + '%,' + l + '%)'); grd.addColorStop(1, 'hsl(' + (hue + 6) + ',' + (sat * .8) + '%,' + (l + 14) + '%)');
     x.fillStyle = grd; x.beginPath(); x.moveTo(bx - w, 256); x.quadraticCurveTo(bx + lean * .3, 256 - h * .6, bx + lean, 256 - h); x.quadraticCurveTo(bx + lean * .3 + w * .4, 256 - h * .6, bx + w, 256); x.fill();
   }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 export class Grass {
-  constructor(scene, { perTile = 900, tile = 22, mask = () => 1 } = {}) {
+  constructor(scene, { perTile = 1500, tile = 22, mask = () => 1 } = {}) {
     this.tile = tile; this.per = perTile; this.mask = mask; this.tiles = [];
-    const quads = [], W = .7, H = .5;
+    const quads = [], W = .55, H = .32;
     for (let k = 0; k < 3; k++) { const p = new THREE.PlaneGeometry(W, H, 1, 2); p.translate(0, H / 2, 0); p.rotateY(k * Math.PI / 3); quads.push(p); }
     const pos = [], nrm = [], uv = [], idx = []; let off = 0;
     for (const q of quads) { const n = q.attributes.position.count; pos.push(...q.attributes.position.array); nrm.push(...q.attributes.normal.array); uv.push(...q.attributes.uv.array); for (const i of q.index.array) idx.push(i + off); off += n; }
@@ -214,7 +214,7 @@ export class Grass {
       const dens = this.mask(x, z); if (keep > dens) continue;
       p.set(x, heightAt(x, z) - .03, z); q.setFromAxisAngle(up, rot); s.set(sc, sc * (.8 + rnd() * .5), sc);
       m.compose(p, q, s); t.im.setMatrixAt(n, m);
-      c.setHSL(.22 + cv * .05, .32 + cv * .15, .2 + cv * .12); t.im.setColorAt(n, c); n++;
+      c.setHSL(.23 + cv * .04, .34 + cv * .12, .42 + cv * .16); t.im.setColorAt(n, c); n++;
     }
     t.im.count = n; t.im.instanceMatrix.needsUpdate = true; t.im.instanceColor.needsUpdate = true;
   }

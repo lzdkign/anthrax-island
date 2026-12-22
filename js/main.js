@@ -33,6 +33,7 @@ const saveWrite = () => { try { localStorage.setItem('anthrax.v1', JSON.stringif
 
 let hero, friends = [], light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
 const clock = new THREE.Clock();
+const WALK = 1.35, JOG = 3.0, RUN = 5.4; let runHeld = false;
 const anim = [];
 
 // ---------- characters ----------
@@ -65,8 +66,8 @@ function beacon(id, x, z, color) {
   const g = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .75, side: THREE.DoubleSide, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = .12; g.add(ring);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.35, .6, 14, 16, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
-  beam.position.y = 7; g.add(beam);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.12, .3, 7, 16, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .045, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  beam.position.y = 3.5; g.add(beam);
   g.position.set(x, heightAt(x, z), z); scene.add(g);
   beacons[id] = { g, ring }; return g;
 }
@@ -93,7 +94,7 @@ async function boot() {
     }
     // beacons + cues at landmarks
     const bc = { camp: 0xffc23a, ruins: 0xbfe3ff, bunker: 0xffe27a, charlie: 0xff7a5a, facility: 0xc8f0a0, dock: 0xffffff };
-    for (const [id, s] of Object.entries(SITES)) beacon(id, s.x, id === 'bunker' ? s.z + 5 : s.z, bc[id]);
+    for (const [id, s] of Object.entries(SITES)) { if (id === 'dock') continue; beacon(id, s.x, id === 'bunker' ? s.z + 5 : s.z, bc[id]); }
     setupCues();
     buildMapPins();
     controls.snapBehind(hero.heading);
@@ -149,7 +150,7 @@ function buildMapPins() {
 }
 function updateMePin() {
   // world -> aerial image mapping (approx; tuned to the concept map)
-  const u = .5 + hero.pos.x / 290, v = .56 + hero.pos.z / 170;
+  const u = .5 + hero.pos.x / 290, v = .54 + hero.pos.z / 370;
   const me = $('#mepin'); me.style.left = (u * 100) + '%'; me.style.top = (v * 100) + '%';
 }
 $('#mapbtn').addEventListener('click', () => { updateMePin(); $('#mapov').classList.add('on'); Voice.play('map_open'); });
@@ -187,6 +188,7 @@ $('#action').addEventListener('click', () => {
   const f = nearestFriend(); if (f) { talkFriend(f); return; }
   const s = nearestSite(1.1); if (s) Voice.play('at_' + s);
 });
+(() => { const b = $('#runbtn'); const on = e => { e.preventDefault(); runHeld = true; b.classList.add('on'); }; const off = () => { runHeld = false; b.classList.remove('on'); }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off); })();
 addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'KeyE') $('#action').click(); });
 
 // ---------- loop ----------
@@ -198,18 +200,31 @@ function update(dt) {
   for (const b of Object.values(beacons)) { b.ring.scale.setScalar(1 + .12 * Math.sin(t * 2.2)); b.ring.material.opacity = .55 + .25 * Math.sin(t * 2.2); }
   if (started && phase === 'play') {
     const w = controls.wish();
-    const a = 1 - Math.exp(-dt * 7); hero.vel.x += (w.x - hero.vel.x) * a; hero.vel.y += (w.z - hero.vel.y) * a;
+    const mag = Math.min(1, Math.hypot(w.x, w.z) / controls.maxSpeed);
+    const sprint = runHeld || controls.keys.ShiftLeft || controls.keys.ShiftRight;
+    // analog blend: small push = slow walk, full push = jog, sprint = run
+    const top = sprint ? RUN : (WALK + (JOG - WALK) * Math.pow(mag, 1.2));
+    const tx_ = mag > .02 ? w.x / (controls.maxSpeed * mag) * top * mag ** .35 * (sprint ? 1 : 1) : 0;
+    const tz_ = mag > .02 ? w.z / (controls.maxSpeed * mag) * top * mag ** .35 : 0;
+    const want = mag > .02 ? top * Math.pow(mag, .6) : 0;
+    const dxn = mag > .02 ? w.x / (controls.maxSpeed * mag) : 0, dzn = mag > .02 ? w.z / (controls.maxSpeed * mag) : 0;
+    const accel = want > hero.vel.length() ? 5.5 : 7.5; // smooth accel, slightly quicker decel
+    const a = 1 - Math.exp(-dt * accel);
+    hero.vel.x += (dxn * want - hero.vel.x) * a; hero.vel.y += (dzn * want - hero.vel.y) * a;
     const sp = hero.vel.length(); hero.speed = sp;
-    if (sp > .05) {
+    if (sp > .04) {
       const nx = hero.pos.x + hero.vel.x * dt, nz = hero.pos.z + hero.vel.y * dt;
       const ok = (x, z) => onDock(x, z) || walkable(x, z);
       if (ok(nx, nz)) { hero.pos.x = nx; hero.pos.z = nz; }
       else if (ok(nx, hero.pos.z)) hero.pos.x = nx;
       else if (ok(hero.pos.x, nz)) hero.pos.z = nz;
       else if (t - seaSaid > 12 && heightAt(nx, nz) < .35) { seaSaid = t; Voice.play('sea_edge'); }
-      const want = Math.atan2(hero.vel.x, hero.vel.y); let dh = want - hero.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); hero.heading += dh * (1 - Math.exp(-dt * 10));
+      const wantH = Math.atan2(hero.vel.x, hero.vel.y); let dh = wantH - hero.heading; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      // damped turn: limit turn rate so turning feels natural instead of snapping
+      const maxTurn = (sprint ? 4.5 : 6.5) * dt; hero.heading += THREE.MathUtils.clamp(dh * (1 - Math.exp(-dt * 7)), -maxTurn, maxTurn);
     }
-    hero.pos.y = groundY(hero.pos.x, hero.pos.z); hero.sync(); hero.fig.update(dt, sp, {});
+    const runK = THREE.MathUtils.clamp((sp - JOG) / (RUN - JOG), 0, 1);
+    hero.pos.y = groundY(hero.pos.x, hero.pos.z); hero.sync(); hero.fig.update(dt, sp, { stride: .40 + runK * .22, lean: runK * .16 });
     // friends idle, face player when near
     for (const f of friends) {
       const d = Math.hypot(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z);

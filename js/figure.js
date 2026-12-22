@@ -258,7 +258,7 @@ export { DRESS };
 function clearHood(a, mat, trim = 0x23262a) {
   const g = new THREE.Group(), R = a.R, C = a.C.clone().add(V3(0, R * .04, -R * .05));
   const sc = [R * 1.12, R * 1.3, R * 1.2];
-  windowSphere(g, C, sc, .8, .56, 2.04, Math.PI * .8, mat, M.visor(.14));
+  windowSphere(g, C, sc, .84, .52, 2.08, Math.PI * .8, mat, M.visor(.2));
   // black rubber seal around the window
   const rim = mesh(new THREE.TorusGeometry(R * .8, R * .075, 8, 36), M.rubber(trim, .45));
   rim.scale.set(1.0, 1.08, 1); rim.position.set(C.x, C.y - R * .02, C.z + R * 1.02); g.add(rim);
@@ -272,6 +272,21 @@ function backpackTank(a, J, col = 0xb9bcc0) {
   g.add(mesh(new THREE.CylinderGeometry(.028 * k, .028 * k, .05 * k, 12), M.metal(0x777777, .3), x, y - .25 * k, z));
   for (const sx of [-1, 1]) { const s = mesh(new THREE.BoxGeometry(.035 * k, .34 * k, .02 * k), M.rubber(0x1b1b1b, .7), x + sx * .085 * k, J.chest.y - .0 * k, J.chest.z + .1 * k); g.add(s); }
   return g;
+}
+function tankHose(a, J) {
+  const g = new THREE.Group(), k = a.k;
+  const p0 = V3(J.chest.x + .05 * k, J.chest.y + .2 * k, a.backZ - .1 * k);
+  const p1 = V3(J.chest.x + .15 * k, a.C.y - a.R * 1.3, a.C.z - a.R * .9);
+  const p2 = V3(a.C.x + a.R * .7, a.C.y - a.R * 1.15, a.C.z - a.R * .2);
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p1, p2]), 24, .014 * k, 8), M.rubber(0x151515, .5)));
+  return g;
+}
+function suitTape(f) {
+  const J = f.rig.J, k = f.a.k, tape = M.paint(0xd8d2b8, .55);
+  const band = (bone, x, y, z, r, h) => { f.gear(bone, mesh(new THREE.CylinderGeometry(r, r, h, 16, 1, true), tape, x, y, z)); };
+  band('wrL', J.wrL.x, J.wrL.y + .03 * k, J.wrL.z, .05 * k, .035 * k);
+  band('wrR', J.wrR.x, J.wrR.y + .03 * k, J.wrR.z, .05 * k, .035 * k);
+  for (const s of ['L', 'R']) { const an = J['an' + s]; band('an' + s, an.x, an.y + .1 * k, an.z, .075 * k, .04 * k); }
 }
 function chestPatch(f, col) {
   const J = f.rig.J, k = f.a.k;
@@ -293,7 +308,8 @@ function sealedSuit(f, col, { tank = false, stripe = null, patch = null, rough =
   f.shell(['body'], ['hand'], .013, M.rubber(0x1d1d1f, .5), 'S3');
   f.boots(M.rubber(col, .38), 'S' + col, boy ? .046 : .04);
   f.gear('head', clearHood(f.a, mat));
-  if (tank) f.gear('chest', backpackTank(f.a, f.rig.J));
+  if (tank) { f.gear('chest', backpackTank(f.a, f.rig.J)); f.gear('chest', tankHose(f.a, f.rig.J)); }
+  suitTape(f);
   if (stripe) armStripe(f, stripe);
   if (patch) chestPatch(f, patch);
   return { hide: ['clothes', 'shoes', 'hair'] };
@@ -305,7 +321,7 @@ export const ISLAND_SUITS = {
   olive: { col: 0x5f6b34, name: 'Olive sealed suit', level: 'A' },
 };
 DRESS.yellow = (f) => sealedSuit(f, ISLAND_SUITS.yellow.col, { tank: true });
-DRESS.blue = (f) => sealedSuit(f, ISLAND_SUITS.blue.col);
-DRESS.white = (f) => sealedSuit(f, ISLAND_SUITS.white.col, { stripe: 0xe0641c, patch: 0xe0641c });
-DRESS.olive = (f) => sealedSuit(f, ISLAND_SUITS.olive.col, { rough: .55 });
+DRESS.blue = (f) => sealedSuit(f, ISLAND_SUITS.blue.col, { tank: true });
+DRESS.white = (f) => sealedSuit(f, ISLAND_SUITS.white.col, { tank: true, stripe: 0xe0641c, patch: 0xe0641c });
+DRESS.olive = (f) => sealedSuit(f, ISLAND_SUITS.olive.col, { tank: true, rough: .55 });
 

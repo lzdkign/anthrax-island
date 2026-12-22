@@ -266,7 +266,7 @@ function buildBunker(scene, anim) {
   const lint = box(6.6, 1.2, 3.2, MAT.concreteOld); lint.position.set(0, 4.6, 0); g.add(lint);
   const back = box(4, 4.2, .3, MAT.dark); back.position.set(0, 2, -4.5); g.add(back);
   // grassy mound over and behind the portal
-  const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), new THREE.MeshStandardMaterial({ map: tx('aerial_grass_rock', 'c', 3), normalMap: tx('aerial_grass_rock', 'n', 3), roughness: 1, color: 0xcfd8bd }));
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), new THREE.MeshStandardMaterial({ map: tx('island_grass', 'c', 3), normalMap: tx('island_grass', 'n', 3), roughness: 1, color: 0xffffff }));
   mound.scale.set(11, 6.2, 9); mound.position.set(0, .2, -7.5); mound.receiveShadow = mound.castShadow = true; g.add(mound);
   // stair well going down: steps + side walls
   const steps = 12;
