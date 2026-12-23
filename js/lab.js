@@ -449,6 +449,7 @@ export function createLab(ctx) {
   let vaultBeaconA = null, vaultBeaconB = null, vaultBeaconC = null;
   let jarScanDone = false;
   let vaultFindPlayed = false;
+  let deconPlayed = false;
 
   function addRoomBox(x0, x1, z0, z1) {
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -1016,6 +1017,7 @@ export function createLab(ctx) {
       scopeRewardedThisVisit = false;
       jarScanDone = false;
       vaultFindPlayed = false;
+      deconPlayed = false;
       document.body.classList.add('in-lab');
       // Place hero at bottom of lab stairs facing into the stocked lab!
       hero.pos.set(LAB_X, LAB_Y, LAB_Z + 7.2);
@@ -1541,8 +1543,13 @@ export function createLab(ctx) {
       if (nearVault) actionEl.dataset.icon = nearVault.icon;
       else actionEl.dataset.icon = nearStation.icon;
     }
+    const pname = placeName();
+    if (pname === 'Wash Station' && !deconPlayed && LINES.lab_decon) {
+      deconPlayed = true;
+      Voice.play('lab_decon');
+    }
     const pl = $('#place');
-    if (pl) { pl.textContent = placeName(); pl.classList.add('on'); }
+    if (pl) { pl.textContent = pname; pl.classList.add('on'); }
   }
 
   return {
