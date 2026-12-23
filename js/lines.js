@@ -15,7 +15,7 @@ export const LINES = {
   at_camp:    { v: 'p', t: "This is our camp! Soon we'll build our tent and cook s'mores on the campfire." },
   at_ruins:   { v: 'm', t: "These are the old ruins. Look at the sheep skulls and bones. They're very old and dry." },
   at_charlie: { v: 'b', t: "This is the Charlie bomb site. Look at the arrows on the big board. Soon we'll play the sign reading game here!" },
-  at_bunker:  { v: 'n', t: "This is the door to the underground bunker lab. The stairs go down. We'll open the lab soon. Come back later!" },
+  at_bunker:  { v: 'n', t: "This is the door to the underground bunker lab! The stairs are open. Tap the button or walk right down!" },
   at_facility:{ v: 'm', t: "These are the old facility buildings. Nobody lives here now." },
   at_dock:    { v: 'n', t: "The dock. This is where our boat brought us." },
   map_open:   { v: 'n', t: "This is the island map. Tap a picture to hear about that place." },
@@ -110,4 +110,14 @@ export const LINES = {
   gift_thanks_1:   { v: 'p', t: "Whoa, for me? Thank you so much!" },
   gift_thanks_2:   { v: 'b', t: "Beep boop! Best gift ever! Let's keep exploring!" },
   gift_thanks_3:   { v: 'm', t: "Thank you! You're a great friend." },
+  // ---- v0.5 multiplayer ----
+  mp_code:     { v: 'n', t: "Punch in your four-digit secret code to play together!" },
+  mp_joined:   { v: 'p', t: "Awesome! Your friend just joined the island!" },
+  mp_gift_got: { v: 'm', t: "Whoa, your friend sent you a gift! Check your backpack!" },
+  mp_ride:     { v: 'n', t: "Hop in! Let's ride together!" },
+  lab_enter:  { v: 'n', t: "Whoa! Welcome to the underground lab! Look at all those glowing flasks, microscopes, and test stations!" },
+  lab_soil:   { v: 'b', t: "Beep boop! Soil scan complete! Sparkling island spores detected. Twenty-five points!" },
+  lab_scope:  { v: 'p', t: "Whoa, look through the microscope! The tiny soil spores look like glowing stars!" },
+  lab_mix:    { v: 'm', t: "Awesome color mix! That beaker is bubbling like magic! Thirty points!" },
+  lab_exit:   { v: 'p', t: "Back up to the sunshine! We can come back to the lab anytime." },
 };

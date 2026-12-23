@@ -11,6 +11,8 @@ import { createV2 } from './v02.js';
 import { mergeStatic } from './merge.js';
 import { createV3 } from './v03.js';
 import { createV4 } from './v04.js';
+import { createV5 } from './v05.js';
+import { createLab } from './lab.js';
 
 const $ = s => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
@@ -35,7 +37,7 @@ Voice.on((ev, id) => { if (ev === 'change') { cap.textContent = LINES[id] ? LINE
 const save = (() => { try { return JSON.parse(localStorage.getItem('anthrax.v1')) || {}; } catch (e) { return {}; } })();
 const saveWrite = () => { try { localStorage.setItem('anthrax.v1', JSON.stringify(save)); } catch (e) { } };
 
-let hero, friends = [], v2 = null, v3 = null, v4 = null, light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
+let hero, friends = [], v2 = null, v3 = null, v4 = null, v5 = null, lab = null, light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
 const clock = new THREE.Clock();
 const WALK = 1.35, JOG = 3.0, RUN = 5.4; let runHeld = false;
 const anim = [];
@@ -47,6 +49,8 @@ class Walker {
   sync() { this.fig.root.position.copy(this.pos); this.fig.root.rotation.y = this.heading; }
 }
 function groundY(x, z) {
+  if (lab && lab.inside()) return lab.floorY();
+  if (lab) { const sy = lab.stairGroundY(x, z); if (sy !== null) return sy; }
   // dock deck
   const d = landmarks && landmarks.dock;
   if (d && Math.abs(x - SITES.dock.x) < 1.6 && z > d.z0 - 3 && z < d.end + 1) return Math.max(d.deckY, heightAt(x, z));
@@ -100,15 +104,25 @@ async function boot() {
     for (const [id, s] of Object.entries(SITES)) { if (id === 'dock') continue; beacon(id, s.x, id === 'bunker' ? s.z + 5 : s.z, bc[id]); }
     setupCues();
     buildMapPins();
-    v2 = createV2({ scene, camera, controls, hero, friends, landmarks, groundY, onDock, nearestSite, nearestFriend, runHeld: () => runHeld, started: () => started, phase: () => phase, resetSaid: id => { for (const k of Object.keys(said)) delete said[k]; said[id] = true; lastSite = id; }, onTravel: () => { Voice.stop(); cap.classList.remove('on'); bub.classList.remove('on'); bubTarget = null; } });
+    v2 = createV2({ scene, camera, controls, hero, friends, landmarks, groundY, onDock, nearestSite, nearestFriend, runHeld: () => runHeld, started: () => started, phase: () => phase, resetSaid: id => { for (const k of Object.keys(said)) delete said[k]; said[id] = true; lastSite = id; }, onTravel: () => { if (lab && lab.inside()) lab.forceExit(); Voice.stop(); cap.classList.remove('on'); bub.classList.remove('on'); bubTarget = null; } });
     // perf: merge static scenery (not characters / vehicles / markers) into fewer draw calls
     console.info("static merge", JSON.stringify(mergeStatic(scene, [hero.fig.root, ...friends.map(f => f.fig.root), v2.atv.obj, v2.boat.obj, ...scene.children.filter(o => o.isPoints || o.isSprite)])));
     v3 = createV3({ scene, camera, renderer, hero, friends, light, landmarks, v2, started: () => started, phase: () => phase, showBubble });
     v4 = createV4({ scene, camera, renderer, hero, friends, v2, v3, started: () => started, phase: () => phase });
+    v5 = createV5({
+      scene, camera, renderer, hero, friends, v2, v3, v4, groundY,
+      started: () => started, phase: () => phase, getSuit: () => suit,
+      openSuitsForMulti: () => {
+        $('#intro').classList.add('gone');
+        $('#suits').classList.add('on'); phase = 'suits'; Voice.play('welcome');
+      },
+    });
+    lab = createLab({ scene, camera, renderer, controls, hero, friends, v2, v4, started: () => started, phase: () => phase });
     controls.snapBehind(hero.heading);
-    $('#intro').classList.add('ready'); $('#enter').disabled = false;
+    $('#intro').classList.add('ready'); $('#enter').disabled = false; if ($('#playtogether')) $('#playtogether').disabled = false;
     window.__ready = true;
-    if (Q.get('skip')) { startGame(Q.get('suit') || suit || 'yellow'); }
+    if (Q.get('join') && /^\d{4}$/.test(Q.get('join'))) { v5.setPendingCode(Q.get('join')); startGame(Q.get('suit') || suit || 'yellow'); }
+    else if (Q.get('skip')) { startGame(Q.get('suit') || suit || 'yellow'); }
   } catch (e) { console.error(e); window.__error = String(e && e.stack || e); }
 }
 
@@ -125,8 +139,10 @@ function startGame(s) {
   $('#intro').classList.add('gone'); $('#suits').classList.remove('on');
   document.body.classList.add('playing'); started = true; phase = 'play';
   Voice.play('dock_intro');
+  if (v5) v5.onStartGame();
 }
 $('#enter').addEventListener('click', () => {
+  if (v5) v5.setPendingCode(null);
   Voice.unlock();
   $('#intro').classList.add('gone');
   if (suit && Q.get('resume') !== '0' && save.suit) { /* still show picker so kids can choose */ }
@@ -138,7 +154,7 @@ document.querySelectorAll('.suitcard').forEach(b => b.addEventListener('click', 
   $('#suitgo').classList.add('ready'); Voice.play('suit_' + picked);
   hero.fig.dress(picked);
 }));
-$('#suitgo').addEventListener('click', () => { if (!picked) return; if (phase === 'suits') startGame(picked); else { suit = picked; save.suit = suit; saveWrite(); hero.fig.dress(suit); $('#suitbadge img').src = 'assets/concepts/card-' + ({ yellow: 'scout', blue: 'pip', white: 'beep' }[suit]) + '.jpg'; $('#suits').classList.remove('on'); phase = 'play'; } });
+$('#suitgo').addEventListener('click', () => { if (!picked) return; if (phase === 'suits') startGame(picked); else { suit = picked; save.suit = suit; saveWrite(); hero.fig.dress(suit); $('#suitbadge img').src = 'assets/concepts/card-' + ({ yellow: 'scout', blue: 'pip', white: 'beep' }[suit]) + '.jpg'; $('#suits').classList.remove('on'); phase = 'play'; if (v5) v5.onSuitChange(suit); } });
 $('#suitbtn').addEventListener('click', () => { picked = suit; document.querySelectorAll('.suitcard').forEach(x => x.classList.toggle('sel', x.dataset.suit === suit)); $('#suitgo').classList.add('ready'); $('#suits').classList.add('on'); phase = 'suits2'; Voice.play('pick_suit'); });
 $('#suitbadge').addEventListener('click', () => $('#suitbtn').click());
 $('#replay').addEventListener('click', () => Voice.replay());
@@ -194,7 +210,9 @@ function nearestFriend(maxD = 4.5) { let best = null, bd = maxD; for (const f of
 function nearestSite(maxK = 1) { let best = null, bd = 1e9; for (const [id, s] of Object.entries(SITES)) { const zz = id === 'bunker' ? s.z + 5 : s.z; const d = Math.hypot(s.x - hero.pos.x, zz - hero.pos.z); if (d < s.r * maxK && d < bd) { bd = d; best = id; } } return best; }
 controls.onTap = (cx, cy) => {
   if (!started || phase !== 'play') return;
+  if (lab && lab.onTap(cx, cy)) return;
   if (v4 && v4.onTap(cx, cy)) return;
+  if (v5 && v5.onTap(cx, cy)) return;
   ray.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
   for (const f of friends) { const hits = ray.intersectObject(f.fig.root, true); if (hits.length && hits[0].distance < 40) { talkFriend(f); return; } }
   // tap near a beacon / landmark: say what it is
@@ -202,6 +220,7 @@ controls.onTap = (cx, cy) => {
   for (const c of CUES) { const s = SITES[c.obj.site]; p.set(s.x, heightAt(s.x, s.z) + 2, s.z).project(camera); const sx = (p.x * .5 + .5) * innerWidth, sy = (-p.y * .5 + .5) * innerHeight; if (p.z < 1 && Math.hypot(sx - cx, sy - cy) < 70) { Voice.play(c.line); return; } }
 };
 $('#action').addEventListener('click', () => {
+  if (lab && lab.onAction()) return;
   if (v4 && v4.onAction()) return;
   if (v2) { v2.onAction(); return; }
   const f = nearestFriend(); if (f) { talkFriend(f); return; }
@@ -238,7 +257,7 @@ function update(dt) {
     const sp = hero.vel.length(); hero.speed = sp;
     if (sp > .04) {
       const nx = hero.pos.x + hero.vel.x * dt, nz = hero.pos.z + hero.vel.y * dt;
-      const ok = (x, z) => onDock(x, z) || walkable(x, z);
+      const ok = (x, z) => (lab && lab.inside()) ? lab.walkable(x, z) : (onDock(x, z) || walkable(x, z) || (lab && lab.stairGroundY(x, z) !== null));
       if (ok(nx, nz)) { hero.pos.x = nx; hero.pos.z = nz; }
       else if (ok(nx, hero.pos.z)) hero.pos.x = nx;
       else if (ok(hero.pos.x, nz)) hero.pos.z = nz;
@@ -250,7 +269,7 @@ function update(dt) {
     const runK = THREE.MathUtils.clamp((sp - JOG) / (RUN - JOG), 0, 1);
     hero.pos.y = groundY(hero.pos.x, hero.pos.z); hero.sync(); hero.fig.update(dt, sp, { stride: .40 + runK * .22, lean: runK * .16 });
     controls.update(dt, hero);
-    grass.update(dt, hero.pos);
+    if (!lab || !lab.inside()) grass.update(dt, hero.pos);
     light.sun.position.set(hero.pos.x - 40, hero.pos.y + 70, hero.pos.z + 30); light.sun.target.position.copy(hero.pos); light.sun.target.updateMatrixWorld();
     // landmark arrival lines
     const s = nearestSite(.9);
@@ -262,6 +281,8 @@ function update(dt) {
   if (v2) v2.update(dt);
   if (v3) v3.update(dt);
   if (v4) v4.update(dt);
+  if (v5) v5.update(dt);
+  if (lab) lab.update(dt);
   if (hero && !(started && phase === 'play')) {
     // suit picker: slow orbit view of the hero on the dock with friends
     hero.fig.update(dt, 0, {}); for (const f of friends) f.fig.update(dt, 0, {});
@@ -283,5 +304,5 @@ window.__game = {
   say: id => Voice.play(id), heightAt, walkable, solids,
   renderer,
   look(yaw, pitch) { controls.tYaw = controls.yaw = yaw; if (pitch !== undefined) controls.tPitch = controls.pitch = pitch; },
-  get camera() { return camera; }, scene, get v2() { return v2; }, get v3() { return v3; }, get v4() { return v4; }, controls,
+  get camera() { return camera; }, scene, get v2() { return v2; }, get v3() { return v3; }, get v4() { return v4; }, get v5() { return v5; }, get lab() { return lab; }, controls,
 };

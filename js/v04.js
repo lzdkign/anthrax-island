@@ -104,13 +104,15 @@ const SPOTS = [
 
 // ---------- emoji wheel ----------
 export const WHEEL = [
-  { g: 'feel', list: [['😊', 'happy'], ['😢', 'sad'], ['😮', 'wow'], ['😂', 'silly'], ['😴', 'sleepy'], ['❤️', 'love']] },
-  { g: 'place', list: [['⛺', 'camp'], ['🚗', 'atv'], ['🚤', 'boat'], ['🏚️', 'ruins'], ['🔬', 'bunker'], ['💣', 'charlie']] },
-  { g: 'act', list: [['⛏️', 'dig'], ['🎁', 'gift'], ['👋', 'follow'], ['🔦', 'explore']] },
+  { g: 'feel', list: [['😊', 'happy'], ['😂', 'silly'], ['😲', 'wow'], ['😴', 'sleepy'], ['❤️', 'love'], ['🎉', 'party']] },
+  { g: 'act', list: [['👋', 'wave'], ['👇', 'come'], ['🙌', 'cheer'], ['🎁', 'gift'], ['⛏️', 'dig'], ['⭐', 'star']] },
+  { g: 'place', list: [['🚗', 'atv'], ['🚤', 'boat'], ['⛺', 'camp'], ['🏚️', 'ruins'], ['🚪', 'bunker'], ['💣', 'charlie']] },
 ];
-const REACT = { '😊': ['🎉', '😊'], '😢': ['🤗', '❤️'], '😮': ['😮', '👀'], '😂': ['😂', '🤣'], '😴': ['😴', '💤'], '❤️': ['❤️', '🥰'],
-  '⛺': ['⛺', '👍'], '🚗': ['🚗', '🎉'], '🚤': ['🚤', '👍'], '🏚️': ['🏚️', '👀'], '🔬': ['🔬', '👍'], '💣': ['💣', '👀'],
-  '⛏️': ['⛏️', '👍'], '🎁': ['🎁', '❤️'], '👋': ['👋', '👍'], '🔦': ['🔦', '👀'] };
+const REACT = {
+  '😊': ['🎉', '😊'], '😂': ['😂', '🤣'], '😲': ['😲', '👀'], '😴': ['😴', '💤'], '❤️': ['❤️', '🥰'], '🎉': ['🎉', '⭐'],
+  '👋': ['👋', '😊'], '👇': ['🏃', '👍'], '🙌': ['🙌', '🎉'], '🎁': ['🎁', '❤️'], '⛏️': ['⛏️', '👍'], '⭐': ['⭐', '🎉'],
+  '🚗': ['🚗', '🎉'], '🚤': ['🚤', '👍'], '⛺': ['⛺', '👍'], '🏚️': ['🏚️', '👀'], '🚪': ['🚪', '👀'], '💣': ['💣', '👀'],
+};
 
 const KEY = 'anthrax.v4';
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
@@ -180,10 +182,17 @@ export function createV4(ctx) {
   }
 
   // ---------- emoji bubbles (one pooled DOM bubble per character) ----------
+  const actors = new Map(); // remote player id -> { id, root, name, color, isPlayer, fig }
+  function registerActor(id, info) { actors.set(id, Object.assign({ id, isPlayer: true }, info)); }
+  function unregisterActor(id) {
+    actors.delete(id);
+    const b = bubbles.get(id); if (b) { b.e.remove(); bubbles.delete(id); }
+  }
   const bubbles = new Map(); // who -> {e, t, life}
   function whoObj(who) {
-    if (!who || who === 'scout' || who === 'me' || who === 'hero') return { root: hero.fig.root, id: 'scout' };
-    const f = friends.find(f => f.info.id === who); return f ? { root: f.fig.root, id: f.info.id } : null;
+    if (!who || who === 'scout' || who === 'me' || who === 'hero') return { root: hero.fig.root, id: 'scout', fig: hero.fig };
+    if (actors.has(who)) return actors.get(who);
+    const f = friends.find(f => f.info.id === who); return f ? { root: f.fig.root, id: f.info.id, fig: f.fig } : null;
   }
   function showEmoji(who, emoji, opts = {}) {
     const w = whoObj(who); if (!w) return false;
@@ -198,7 +207,7 @@ export function createV4(ctx) {
     for (const [id, b] of bubbles) {
       if (!b.e.classList.contains('on')) continue;
       b.t = (performance.now() - b.t0) / 1000; if (b.t > b.life) { b.e.classList.remove('on'); continue; }
-      const w = whoObj(id); w.root.getWorldPosition(_wp);
+      const w = whoObj(id); if (!w) { b.e.classList.remove('on'); continue; } w.root.getWorldPosition(_wp);
       const p = project(_wp.x, _wp.y + 1.62, _wp.z);
       b.e.style.left = p.x.toFixed(1) + 'px'; b.e.style.top = Math.max(p.y, 118).toFixed(1) + 'px';
       b.e.style.visibility = p.behind ? 'hidden' : '';
@@ -212,10 +221,54 @@ export function createV4(ctx) {
     const r = REACT[emoji] || ['👍'];
     friends.forEach((f, i) => { reacts.push({ f, emoji: r[i % r.length], at: performance.now() + (delay0 + i * .28) * 1000 }); });
   }
+  // 3D "Come Here!" beacons (Sasquatch-style callout ring on ground)
+  const callBeacons = [];
+  const callGeo = new THREE.RingGeometry(.5, .82, 32);
+  function spawnBeacon(x, z, color = 0xffd23a) {
+    const y = heightAt(x, z) + .12;
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .9, side: THREE.DoubleSide, depthWrite: false });
+    const ring = new THREE.Mesh(callGeo, mat); ring.rotation.x = -Math.PI / 2; ring.position.set(x, y, z);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.12, .45, 7, 16, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false }));
+    beam.position.set(x, y + 3.5, z);
+    scene.add(ring); scene.add(beam);
+    callBeacons.push({ ring, beam, t0: performance.now(), life: 6 });
+    sndChime();
+  }
+  function updateBeacons() {
+    for (let i = callBeacons.length - 1; i >= 0; i--) {
+      const b = callBeacons[i]; const age = (performance.now() - b.t0) / 1000;
+      if (age >= b.life) { scene.remove(b.ring); scene.remove(b.beam); b.ring.material.dispose(); b.beam.geometry.dispose(); b.beam.material.dispose(); callBeacons.splice(i, 1); continue; }
+      const p = (age * 1.4) % 1; const sc = 1 + p * 3.2;
+      b.ring.scale.set(sc, sc, 1);
+      const fade = age > b.life - 1 ? (b.life - age) : 1;
+      b.ring.material.opacity = (1 - p) * .85 * fade;
+      b.beam.material.opacity = (.22 + .12 * Math.sin(age * 6)) * fade;
+    }
+  }
+
+  // Character emote animations (wave / cheer / hop)
+  const charAnims = new Map(); // whoId -> { kind, t0, dur }
+  function triggerAnim(who, kind = 'hop') {
+    const w = whoObj(who); if (!w) return;
+    charAnims.set(w.id, { kind, t0: performance.now(), dur: kind === 'wave' ? 1400 : 750 });
+  }
   const hops = new Map();
   function updateReacts() {
     for (let i = reacts.length - 1; i >= 0; i--) { const r = reacts[i]; if (performance.now() >= r.at) { showEmoji(r.f.info.id, r.emoji, { silent: i % 2 === 1, secs: 3.4 }); hops.set(r.f, performance.now()); reacts.splice(i, 1); } }
     for (const [f, t0] of hops) { const k = (performance.now() - t0) / 600; if (k >= 1) { hops.delete(f); continue; } f.fig.root.position.y += Math.sin(k * Math.PI) * .28; }
+    for (const [id, a] of charAnims) {
+      const k = (performance.now() - a.t0) / a.dur;
+      const w = whoObj(id);
+      if (k >= 1 || !w) { charAnims.delete(id); continue; }
+      if (a.kind === 'hop' || a.kind === 'cheer') {
+        w.root.position.y += Math.sin(k * Math.PI) * (a.kind === 'cheer' ? .42 : .28);
+      } else if (a.kind === 'wave') {
+        const b = w.fig && w.fig.rig && w.fig.rig.bones;
+        if (b && b.shR) { b.shR.rotation.z = -2.4 + Math.sin(k * Math.PI * 6) * .45; }
+        else { w.root.rotation.z = Math.sin(k * Math.PI * 6) * .12; }
+      }
+    }
+    updateBeacons();
   }
 
   // ---------- emoji wheel UI ----------
@@ -239,7 +292,13 @@ export function createV4(ctx) {
       friendReact(emoji);
       const k = (WHEEL.flatMap(r => r.list).find(x => x[0] === emoji) || [])[1];
       if (k === 'gift') setTimeout(() => { if (playing()) openBag(true); }, 900);
-      if (k === 'dig' && nearDig) { /* friends cheer; digging itself is the shovel button */ }
+      if (k === 'wave') triggerAnim('scout', 'wave');
+      if (k === 'cheer' || k === 'party') triggerAnim('scout', 'cheer');
+      if (k === 'come') { const [hx, hz] = heroXZ(); spawnBeacon(hx, hz, 0xffd23a); }
+    } else if (opts.remote) {
+      if (emoji === '👋') triggerAnim(who, 'wave');
+      if (emoji === '🙌' || emoji === '🎉') triggerAnim(who, 'cheer');
+      if (emoji === '👇') { const w = whoObj(who); if (w) { w.root.getWorldPosition(_wp); spawnBeacon(_wp.x, _wp.z, w.color || 0x4fe0d0); } }
     }
     if (!opts.remote) emit({ type: 'emoji', who, emoji });
     return true;
@@ -307,6 +366,10 @@ export function createV4(ctx) {
   function collect(id, opts = {}) {
     const sp = typeof id === 'string' ? spots.find(s => s.id === id) : id; if (!sp || sp.taken) return false;
     setTaken(sp, true); sp.respawnAt = t + RESPAWN;
+    if (opts.noReward) {
+      if (sp.kind === 'dig') burst(sp.x, sp.y, sp.z);
+      return true;
+    }
     bag[sp.item] = (bag[sp.item] || 0) + 1;
     if (sp.kind === 'dig') { burst(sp.x, sp.y, sp.z); sndDig(); setTimeout(sndChime, 380); } else sndChime();
     addPoints(ITEMS[sp.item].pts, sp.x, sp.y + 1.2, sp.z);
@@ -359,6 +422,11 @@ export function createV4(ctx) {
   const grid = bagOv.querySelector('.grid'), giftTo = bagOv.querySelector('.giftto');
   function nearestFriend(maxD = 7) {
     const [hx, hz] = heroXZ(); let best = null, bd = maxD;
+    for (const a of actors.values()) {
+      a.root.getWorldPosition(_wp); const d = Math.hypot(_wp.x - hx, _wp.z - hz);
+      if (d < bd) { bd = d; best = { info: { id: a.id, name: a.name || 'Friend' }, fig: { root: a.root }, isPlayer: true }; }
+    }
+    if (best) return best;
     for (const f of friends) { f.fig.root.getWorldPosition(_wp); const d = Math.hypot(_wp.x - hx, _wp.z - hz); if (d < bd) { bd = d; best = f; } }
     return best;
   }
@@ -384,14 +452,15 @@ export function createV4(ctx) {
   });
 
   function giveGift(itemId, toWho, opts = {}) {
-    const f = friends.find(f => f.info.id === toWho);
+    const actor = actors.get(toWho);
+    const f = actor ? { info: { id: actor.id, name: actor.name || 'Friend' }, fig: { root: actor.root }, isPlayer: true } : friends.find(f => f.info.id === toWho);
     if (!opts.remote) { if (!bag[itemId]) return false; bag[itemId]--; if (!bag[itemId]) delete bag[itemId]; persist(); refreshHUD(); }
     if (f) {
       const a = hero.fig.root.getWorldPosition(new THREE.Vector3()), b = f.fig.root.getWorldPosition(new THREE.Vector3());
       const e = document.createElement('div'); e.className = 'giftfly4'; e.style.backgroundImage = 'url(' + itemIcon(itemId) + ')'; fxLayer.appendChild(e);
       floats.push({ e, x: a.x, y: a.y + 1.4, z: a.z, t: 0, t0: performance.now(), life: 1.0, arc: { ax: a.x, ay: a.y + 1.4, az: a.z, bx: b.x, by: b.y + 1.4, bz: b.z } });
       sndGift();
-      setTimeout(() => { showEmoji(f.info.id, '🎁', { silent: true, secs: 2 }); hops.set(f, performance.now()); }, 950);
+      setTimeout(() => { showEmoji(f.info.id, '🎁', { silent: true, secs: 2 }); if (f.isPlayer) triggerAnim(f.info.id, 'cheer'); else hops.set(f, performance.now()); }, 950);
       setTimeout(() => showEmoji(f.info.id, '❤️', { silent: true, secs: 3 }), 1900);
       if (!opts.remote) {
         score += 10; persist(); refreshHUD(); scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump');
@@ -439,8 +508,28 @@ export function createV4(ctx) {
   }
   refreshHUD();
 
+  function receiveGift(itemId, fromWho) {
+    if (!ITEMS[itemId]) return false;
+    bag[itemId] = (bag[itemId] || 0) + 1; persist(); refreshHUD();
+    const from = whoObj(fromWho);
+    const b = hero.fig.root.getWorldPosition(new THREE.Vector3());
+    const a = from ? from.root.getWorldPosition(new THREE.Vector3()) : b.clone().add(new THREE.Vector3(0, 1.5, 0));
+    const e = document.createElement('div'); e.className = 'giftfly4'; e.style.backgroundImage = 'url(' + itemIcon(itemId) + ')'; fxLayer.appendChild(e);
+    floats.push({ e, x: a.x, y: a.y + 1.4, z: a.z, t: 0, t0: performance.now(), life: 1.0, arc: { ax: a.x, ay: a.y + 1.4, az: a.z, bx: b.x, by: b.y + 1.4, bz: b.z } });
+    sndGift();
+    setTimeout(() => {
+      addPoints(10, b.x, b.y + 1.6, b.z);
+      showEmoji('scout', '🎁', { silent: true, secs: 2.2 });
+      triggerAnim('scout', 'cheer');
+      if (LINES.mp_gift_got) Voice.play('mp_gift_got');
+    }, 900);
+    setTimeout(() => showEmoji('scout', '❤️', { silent: true, secs: 3 }), 1900);
+    return true;
+  }
+
   return {
     update, onAction, onTap,
+    registerActor, unregisterActor, receiveGift, spawnBeacon, triggerAnim, floatText, sndGift, sndChime,
     showEmoji, express, collect, digAt, giveGift, respawnAll, openWheel, closeWheel, openBag, closeBag,
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); }, off(fn) { listeners.delete(fn); },
     get score() { return score; }, get bag() { return Object.assign({}, bag); },

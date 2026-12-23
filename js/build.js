@@ -262,9 +262,10 @@ function buildBunker(scene, anim) {
   const frameL = box(1.4, 4.6, 3, MAT.concreteOld); frameL.position.set(-2.6, 2.3, 0); g.add(frameL);
   const frameR = box(1.4, 4.6, 3, MAT.concreteOld); frameR.position.set(2.6, 2.3, 0); g.add(frameR);
   const lint = box(6.6, 1.2, 3.2, MAT.concreteOld); lint.position.set(0, 4.6, 0); g.add(lint);
-  const back = box(4, 4.2, .3, MAT.dark); back.position.set(0, 2, -4.5); g.add(back);
-  // v0.2: dark tunnel interior so the stairs read as going underground
-  const tun = new THREE.MeshStandardMaterial({ color: 0x1a1b1a, roughness: 1 });
+  // Open glowing lab portal at the bottom of the stairs so it clearly invites kids in!
+  const portalMat = new THREE.MeshStandardMaterial({ color: 0x7ef5ef, emissive: 0x38d8d0, emissiveIntensity: 1.8 });
+  const back = box(3.9, 5.4, .3, portalMat); back.position.set(0, 1.5, -4.5); g.add(back);
+  const tun = new THREE.MeshStandardMaterial({ color: 0x4b5254, roughness: .9 });
   const ceil = box(4.0, .3, 5.2, tun); ceil.position.set(0, 3.95, -2.6); g.add(ceil);
   for (const sx of [-1, 1]) { const tw = box(.25, 4.4, 5.2, tun); tw.position.set(sx * 1.85, 1.6, -2.6); g.add(tw); }
   const tunFloor = box(3.6, .2, 1.6, tun); tunFloor.position.set(0, -3.0, -4.4); g.add(tunFloor);
@@ -280,9 +281,21 @@ function buildBunker(scene, anim) {
     const rail = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 6.2, 8), MAT.rust); rail.rotation.x = Math.PI / 2 - .5; rail.position.set(sx * 1.75, 1.1, 3.2); g.add(rail);
     for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1, 8), MAT.rust); p.position.set(sx * 1.75, .6 + i * .0 + .0, 1.2 + i * 1.4); p.position.y = .55 + (3 - i) * .0; g.add(p); }
   }
-  // warm lights inside the tunnel
-  for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .12), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffc870, emissiveIntensity: 3 })); l.position.set(0, 3.6 - i * .0, -1.5 - i * 1.2); g.add(l); }
-  const pl = new THREE.PointLight(0xffc070, 8, 10, 1.5); pl.position.set(0, 2.4, -2.5); g.add(pl);
+  // bright welcoming lights + glowing open-lab icon sign above doorway
+  for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.1, .09, .18), new THREE.MeshStandardMaterial({ color: 0xeaffff, emissive: 0x9cf5f0, emissiveIntensity: 3.2 })); l.position.set(0, 3.65, -1.2 - i * 1.3); g.add(l); }
+  const pl = new THREE.PointLight(0xa8f5ee, 16, 14, 1.4); pl.position.set(0, 2.6, -1.6); g.add(pl);
+  const plOut = new THREE.PointLight(0xffe2a0, 10, 12, 1.5); plOut.position.set(0, 3.8, 2.2); g.add(plOut);
+  const openSign = signTexture((x, w, h) => {
+    x.fillStyle = '#0e2c3a'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#4ef0d8'; x.lineWidth = 10; x.strokeRect(8, 8, w - 16, h - 16);
+    // flask icon
+    x.fillStyle = '#4ef0d8'; x.beginPath(); x.moveTo(86, 30); x.lineTo(116, 30); x.lineTo(116, 56); x.lineTo(146, 106); x.lineTo(56, 106); x.lineTo(86, 56); x.closePath(); x.fill();
+    x.fillStyle = '#ffd84a'; x.beginPath(); x.moveTo(68, 98); x.lineTo(134, 98); x.lineTo(122, 78); x.lineTo(80, 78); x.closePath(); x.fill();
+    // down arrow
+    x.fillStyle = '#ffd84a'; x.beginPath(); x.moveTo(192, 28); x.lineTo(212, 28); x.lineTo(212, 68); x.lineTo(232, 68); x.lineTo(202, 104); x.lineTo(172, 68); x.lineTo(192, 68); x.closePath(); x.fill();
+  }, 256, 128);
+  const osMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshBasicMaterial({ map: openSign }));
+  osMesh.position.set(0, 4.6, 1.65); g.add(osMesh);
   // moss on the concrete top
   solids.push({ x: S.x - 2.6, z: S.z, r: 1.4 }, { x: S.x + 2.6, z: S.z, r: 1.4 }, { x: S.x, z: S.z - 7.5, r: 7 });
   for (const sx of [-1, 1]) solids.push({ x: S.x + sx * 1.95, z: S.z + 3, r: .6 });

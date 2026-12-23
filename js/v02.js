@@ -85,7 +85,24 @@ export function createV2(ctx) {
   const blobs = [hero, ...friends].map(() => blob(1.05, 1.05));
   const atvBlob = blob(3.0, 4.2);
 
-  let mode = 'foot'; // foot | atv | boat
+  let mode = 'foot'; // foot | atv | boat | pass_atv | pass_boat
+  const remoteDrivers = { atv: null, boat: null };
+  const remoteSeats = new Map(); // figRoot -> { kind, seatKey }
+  let myPassSeat = 'pip';
+  const vehListeners = new Set();
+  function emitVeh(ev) { for (const fn of vehListeners) try { fn(ev); } catch (e) {} }
+  function seatTakenByRemote(kind, seatKey) {
+    for (const s of remoteSeats.values()) if (s.kind === kind && s.seatKey === seatKey) return true;
+    return false;
+  }
+  function refreshSeatVisibility(kind) {
+    for (const f of friends) {
+      const sk = seatOf[f.info.id];
+      const taken = seatTakenByRemote(kind, sk) || (mode === 'pass_' + kind && myPassSeat === sk);
+      f.fig.root.visible = !taken;
+    }
+  }
+  function restoreCrewVisibility() { for (const f of friends) f.fig.root.visible = true; }
   // (t declared above)
 
   // ---------- seating ----------
@@ -100,9 +117,76 @@ export function createV2(ctx) {
       w.fig.root.position.set(s[0], s[1] - .36, s[2] - .06); w.fig.root.rotation.set(0, 0, 0);
       w.seated = true; w.driver = drv;
     }
+    refreshSeatVisibility(v === atv ? 'atv' : 'boat');
   }
   function unseatCrew() {
     for (const w of [hero, ...friends]) { if (w.fig.root.parent !== scene) scene.add(w.fig.root); w.seated = false; w.fig.root.rotation.set(0, w.heading, 0); }
+    restoreCrewVisibility();
+  }
+  function enterPassenger(kind, seatKey = 'pip') {
+    const v = kind === 'atv' ? atv : boat;
+    myPassSeat = seatKey || 'pip';
+    mode = kind === 'atv' ? 'pass_atv' : 'pass_boat';
+    const s = v.obj.userData.seats[myPassSeat] || v.obj.userData.seats.pip;
+    if (hero.fig.root.parent !== v.obj) v.obj.add(hero.fig.root);
+    hero.fig.root.position.set(s[0], s[1] - .36, s[2] - .06); hero.fig.root.rotation.set(0, 0, 0);
+    hero.seated = true; hero.driver = false;
+    refreshSeatVisibility(kind);
+    controls.snapBehind(v.h); controls.dist = kind === 'atv' ? 7.2 : 8;
+    Voice.play(kind === 'atv' ? 'mp_ride' : 'mp_ride');
+    updateButtons();
+    emitVeh({ type: 'enter_pass', kind, seatKey: myPassSeat });
+  }
+  function exitPassenger() {
+    if (mode !== 'pass_atv' && mode !== 'pass_boat') return;
+    const kind = mode === 'pass_atv' ? 'atv' : 'boat';
+    mode = 'foot';
+    if (hero.fig.root.parent !== scene) scene.add(hero.fig.root);
+    hero.seated = false; hero.driver = false; hero.fig.root.rotation.set(0, hero.heading, 0);
+    restoreCrewVisibility();
+    if (kind === 'atv') {
+      let spot = null;
+      for (const [lx, lz] of [[2.4, 0], [-2.4, 0], [0, -3.2], [0, 3.2], [2.6, -2], [-2.6, -2]]) {
+        const x = atv.x + Math.cos(atv.h) * lx + Math.sin(atv.h) * lz, z = atv.z - Math.sin(atv.h) * lx + Math.cos(atv.h) * lz;
+        if (walkableIgnoringATV(x, z) || onDock(x, z)) { spot = { x, z }; break; }
+      }
+      if (!spot) spot = { x: atv.x, z: atv.z + 3 };
+      hero.place(spot.x, spot.z, atv.h + Math.PI / 2);
+      Voice.play('atv_out');
+    } else {
+      hero.place(DX, D.end - 4, Math.PI);
+      Voice.play('boat_out');
+    }
+    controls.snapBehind(hero.heading); controls.dist = 3.1;
+    updateButtons();
+    emitVeh({ type: 'exit_pass', kind });
+  }
+  function seatRemote(figRoot, kind, seatKey) {
+    const v = kind === 'atv' ? atv : boat;
+    const s = v.obj.userData.seats[seatKey] || v.obj.userData.seats.pip;
+    if (figRoot.parent !== v.obj) v.obj.add(figRoot);
+    figRoot.position.set(s[0], s[1] - .36, s[2] - .06); figRoot.rotation.set(0, 0, 0);
+    remoteSeats.set(figRoot, { kind, seatKey });
+    if (mode === kind || mode === 'pass_' + kind) refreshSeatVisibility(kind);
+  }
+  function unseatRemote(figRoot) {
+    const prev = remoteSeats.get(figRoot);
+    remoteSeats.delete(figRoot);
+    if (figRoot.parent !== scene) scene.add(figRoot);
+    if (prev && (mode === prev.kind || mode === 'pass_' + prev.kind)) refreshSeatVisibility(prev.kind);
+  }
+  function setRemoteDriver(kind, peerId) {
+    remoteDrivers[kind] = peerId || null;
+    if (kind === 'atv') atv.solid.r = (mode === 'atv' || remoteDrivers.atv) ? 0 : 1.9;
+  }
+  function setRemoteVehicle(kind, st) {
+    if (!st) return;
+    if (kind === 'atv' && mode !== 'atv') {
+      atv.x = st.x; atv.z = st.z; atv.h = st.h; atv.speed = st.speed || 0;
+      atv.solid.x = atv.x; atv.solid.z = atv.z; atv.solid.r = remoteDrivers.atv ? 0 : 1.9;
+    } else if (kind === 'boat' && mode !== 'boat') {
+      boat.x = st.x; boat.z = st.z; boat.h = st.h; boat.speed = st.speed || 0;
+    }
   }
 
   // ---------- crew follow ----------
@@ -246,11 +330,11 @@ export function createV2(ctx) {
   // ---------- enter / exit ----------
   function dist2(ax, az, bx, bz) { return Math.hypot(ax - bx, az - bz); }
   function nearATV() { return mode === 'foot' && dist2(hero.pos.x, hero.pos.z, atv.x, atv.z) < 4.2; }
-  function nearBoatBoard() { return mode === 'foot' && onDock(hero.pos.x, hero.pos.z) && hero.pos.z > D.z0 + 2; }
+  function nearBoatBoard() { return mode === 'foot' && ((onDock(hero.pos.x, hero.pos.z) && hero.pos.z > D.z0 + 2) || (remoteDrivers.boat && dist2(hero.pos.x, hero.pos.z, boat.x, boat.z) < 7)); }
   function nearDockExit() { return mode === 'boat' && dist2(boat.x, boat.z, DX, D.end - 5) < 9; }
   function enterATV() {
     mode = 'atv'; atv.speed = 0; seatCrew(atv); controls.snapBehind(atv.h); controls.dist = 7.2;
-    atv.solid.r = 0; sndATV.ensure(); Voice.play('atv_in'); updateButtons();
+    atv.solid.r = 0; sndATV.ensure(); Voice.play('atv_in'); updateButtons(); emitVeh({ type: 'enter', kind: 'atv' });
   }
   function exitATV() {
     // step out on the left side, or any free spot around
@@ -263,18 +347,18 @@ export function createV2(ctx) {
     mode = 'foot'; atv.speed = 0; unseatCrew(); atv.solid.r = 1.9;
     hero.place(spot.x, spot.z, atv.h + Math.PI / 2); controls.snapBehind(hero.heading); controls.dist = 3.1;
     placeCrewAround(hero.pos.x, hero.pos.z, hero.pos.x + Math.sin(hero.heading) * 5, hero.pos.z + Math.cos(hero.heading) * 5, 2.4);
-    Voice.play('atv_out'); updateButtons();
+    Voice.play('atv_out'); updateButtons(); emitVeh({ type: 'exit', kind: 'atv' });
   }
   function enterBoat() {
     mode = 'boat'; boat.speed = 0; boat.x = boatHome.x; boat.z = boatHome.z; boat.h = Math.PI;
     seatCrew(boat); controls.snapBehind(boat.h); controls.dist = 8;
-    sndBoat.ensure(); Voice.play('boat_in'); hintT = 7; updateButtons();
+    sndBoat.ensure(); Voice.play('boat_in'); hintT = 7; updateButtons(); emitVeh({ type: 'enter', kind: 'boat' });
   }
   function exitBoat() {
     mode = 'foot'; boat.speed = 0; boat.x = boatHome.x; boat.z = boatHome.z; boat.h = Math.PI; unseatCrew();
     hero.place(DX, D.end - 4, Math.PI); controls.snapBehind(hero.heading); controls.dist = 3.1;
     placeCrewAround(hero.pos.x, hero.pos.z, hero.pos.x, hero.pos.z - 6, 2.2); // crew step off the raft onto the dock beside the explorer
-    Voice.play('boat_out'); updateButtons();
+    Voice.play('boat_out'); updateButtons(); emitVeh({ type: 'exit', kind: 'boat' });
   }
   let hintT = 0, hintSaid = false;
   function returnToDock() { if (mode !== 'boat') return; boat.x = boatHome.x; boat.z = boatHome.z; boat.h = Math.PI; boat.speed = 0; controls.snapBehind(boat.h); }
@@ -401,8 +485,9 @@ export function createV2(ctx) {
     setTimeout(() => {
       let px, pz, fx = S.x, fz = S.z;
       if (site === 'dock') { px = DX; pz = D.z0 - 1.5; hero.place(px, pz, Math.PI); }
+      else if (site === 'bunker') { px = S.x; pz = S.z + 5.6; fx = S.x; fz = S.z - 2; hero.place(px, pz, Math.PI); }
       else {
-        const tz = site === 'bunker' ? S.z + 4 : S.z;
+        const tz = S.z;
         // stand on the side facing the island centre, looking at the landmark
         const dx = -S.x, dz = -tz, dl = Math.hypot(dx, dz) || 1;
         let best = null;
@@ -432,6 +517,7 @@ export function createV2(ctx) {
   // ---------- buttons ----------
   const action = $('#action'), exitB = $('#exitbtn'), homeB = $('#homebtn'), talkB = $('#talkbtn');
   function updateButtons() {
+    if (document.body.classList.contains('in-lab')) return;
     const playing = started() && ctx.phase() === 'play';
     let showAction = false, icon = 'talk';
     if (playing) {
@@ -442,7 +528,7 @@ export function createV2(ctx) {
       }
     }
     action.classList.toggle('on', showAction); action.dataset.icon = icon;
-    exitB.classList.toggle('on', playing && (mode === 'atv' || (mode === 'boat' && nearDockExit())));
+    exitB.classList.toggle('on', playing && (mode === 'atv' || mode === 'pass_atv' || mode === 'pass_boat' || (mode === 'boat' && nearDockExit())));
     exitB.dataset.icon = mode === 'boat' ? 'dock' : 'exit';
     homeB.classList.toggle('on', playing && mode === 'boat' && !nearDockExit());
     talkB.classList.toggle('on', playing);
@@ -450,13 +536,13 @@ export function createV2(ctx) {
   }
   function onAction() {
     if (!started() || ctx.phase() !== 'play') return;
-    if (mode === 'foot' && nearATV()) return enterATV();
-    if (mode === 'foot' && nearBoatBoard()) return enterBoat();
+    if (mode === 'foot' && nearATV()) return remoteDrivers.atv ? enterPassenger('atv') : enterATV();
+    if (mode === 'foot' && nearBoatBoard()) return remoteDrivers.boat ? enterPassenger('boat') : enterBoat();
     if (mode !== 'foot') return;
     const f = ctx.nearestFriend(); if (f) { talk(f); return; }
     const s = ctx.nearestSite(1.1); if (s) Voice.play('at_' + s);
   }
-  exitB.addEventListener('click', () => { if (mode === 'atv') exitATV(); else if (mode === 'boat' && nearDockExit()) exitBoat(); });
+  exitB.addEventListener('click', () => { if (mode === 'atv') exitATV(); else if (mode === 'boat' && nearDockExit()) exitBoat(); else if (mode === 'pass_atv' || mode === 'pass_boat') exitPassenger(); });
   homeB.addEventListener('click', returnToDock);
   talkB.addEventListener('click', () => { if (started() && ctx.phase() === 'play') talk(null); });
   addEventListener('keydown', e => { if (e.code === 'KeyT') talkB.click(); if (e.code === 'KeyQ' && exitB.classList.contains('on')) exitB.click(); });
@@ -466,9 +552,28 @@ export function createV2(ctx) {
   function update(dt) {
     t += dt;
     if (mode === 'atv' || mode === 'boat') { const v = mode === 'atv' ? atv : boat; for (const w of [hero, ...friends]) if (w.fig.root.parent !== v.obj) seatCrew(v); }
-    if (mode === 'atv') updateATV(dt); else if (mode === 'boat') updateBoat(dt);
+    if (mode === 'atv') updateATV(dt);
+    else if (mode === 'boat') updateBoat(dt);
+    else if (mode === 'pass_atv') {
+      syncATV(dt);
+      const w = atv.obj.userData.wheels; for (const wh of w) wh.spin.rotation.x += atv.speed * dt / .42;
+      driveCamera(dt, atv, 7.2, 3.0, 0);
+      hero.fig.sit(dt, { driver: false });
+      hero.pos.set(atv.x, atv.obj.position.y, atv.z); hero.speed = Math.abs(atv.speed);
+      sndATV.set(true, atv.speed, 13, 0); sndBoat.set(false, 0, 1, 0);
+    } else if (mode === 'pass_boat') {
+      const bob = Math.sin(t * 1.6) * .07 + Math.sin(t * 2.7 + 1.3) * .035;
+      boat.obj.position.set(boat.x, bob, boat.z); boat.obj.rotation.set(0, 0, 0); boat.obj.rotateY(boat.h);
+      boat.obj.userData.prop.rotation.z += dt * (6 + Math.abs(boat.speed) * 6);
+      updateWakePlane(dt);
+      driveCamera(dt, boat, 8.5, 3.4, 0);
+      hero.fig.sit(dt, { driver: false });
+      hero.pos.set(boat.x, 0, boat.z); hero.speed = Math.abs(boat.speed);
+      sndBoat.set(true, boat.speed, 11, 0); sndATV.set(false, 0, 1, 0);
+    }
     else {
-      updateCrew(dt); syncATV(dt);
+      if (!document.body.classList.contains('in-lab')) updateCrew(dt);
+      syncATV(dt);
       // moored raft bob
       updateWakePlane(dt);
       boat.obj.position.set(boat.x, Math.sin(t * 1.4) * .06, boat.z); boat.obj.rotation.set(Math.sin(t * 1.1) * .02, boat.h, Math.sin(t * 1.7) * .03);
@@ -501,6 +606,9 @@ export function createV2(ctx) {
     update, onAction, travelTo, talk, mode: () => mode, atv, boat,
     friends,
     enterATV, exitATV, enterBoat, exitBoat, returnToDock,
+    enterPassenger, exitPassenger, seatRemote, unseatRemote, setRemoteDriver, setRemoteVehicle,
+    onVehChange(fn) { vehListeners.add(fn); return () => vehListeners.delete(fn); },
+    get remoteDrivers() { return Object.assign({}, remoteDrivers); },
     debug: () => ({ mode, atv: { x: atv.x, z: atv.z, speed: atv.speed, h: atv.h }, boat: { x: boat.x, z: boat.z, speed: boat.speed, h: boat.h }, crew: friends.map(f => ({ id: f.info.id, x: f.pos.x, z: f.pos.z, y: f.pos.y, speed: f.speed })), queue: queue.length, busy: Voice.busy }),
   };
 }
