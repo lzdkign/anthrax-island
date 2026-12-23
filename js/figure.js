@@ -320,9 +320,11 @@ export const ISLAND_SUITS = {
   blue: { col: 0x2f86d6, name: 'Blue sealed suit', level: 'B' },
   white: { col: 0xe9e7df, name: 'White suit', level: 'C' },
   olive: { col: 0x5f6b34, name: 'Olive sealed suit', level: 'A' },
+  orange: { col: 0xe85a1b, name: 'Orange sealed suit', level: 'B' },
 };
 DRESS.yellow = (f) => sealedSuit(f, ISLAND_SUITS.yellow.col, { tank: true });
 DRESS.blue = (f) => sealedSuit(f, ISLAND_SUITS.blue.col, { tank: true });
 DRESS.white = (f) => sealedSuit(f, ISLAND_SUITS.white.col, { tank: true, stripe: 0xe0641c, patch: 0xe0641c });
 DRESS.olive = (f) => sealedSuit(f, ISLAND_SUITS.olive.col, { tank: true, rough: .55 });
+DRESS.orange = (f) => sealedSuit(f, ISLAND_SUITS.orange.col, { tank: true, stripe: 0x22303c, patch: 0x22303c });
 

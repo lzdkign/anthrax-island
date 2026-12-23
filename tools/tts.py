@@ -1,27 +1,100 @@
 # Narration: ElevenLabs TTS for every line in js/lines.js -> audio/<id>.mp3 (only changed lines regenerated).
 # Needs ELEVENLABS_API_KEY in the environment. Never print the key.
-import json, os, re, urllib.request, hashlib, time
+import concurrent.futures, hashlib, json, os, re, time, urllib.request
+
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 key = os.environ['ELEVENLABS_API_KEY']
-VOICES = {'n': 'JBFqnCBsd6RMkjVDRZzb', 'p': 'cgSgspJ2msm6clMCkdW9', 'm': 'Xb7hH8MSUJpSbSDYk0k2', 'b': 'TX3LPaxmHKxFdv7VOQHJ'}
-src = open(f'{R}/js/lines.js').read()
-lines = {m.group(1): (m.group(2), m.group(3)) for m in re.finditer(r"^\s*(\w+):\s*\{ v: '(\w)', t: \"(.*?)\" \},?$", src, re.M)}
+
+# All adult male voices for narrator + crew (James, Michael, Nathan, Pip), and genuine boy voice for Charlie.
+VOICES = {
+    'n': 'JBFqnCBsd6RMkjVDRZzb',  # George - Warm, Captivating Storyteller (adult male, narrator)
+    'j': 'iP95p4xoKVk53GoZ742B',  # Chris - Charming, Down-to-Earth (adult male, James)
+    'm': 'cjVigY5qzO86Huf0OWal',  # Eric - Smooth, Trustworthy (adult male, Michael)
+    't': 'nPczCjzI2devNBz1zQrb',  # Brian - Deep, Resonant and Comforting (adult male, Nathan)
+    'p': 'bIHbv24MWmeRgasZH58o',  # Will - Relaxed Optimist (adult male, Pip)
+    'c': 'XjGYkUkzth8BPs29fmcV',  # Teddy Twinkle - Cute Cartoon little boy (boy voice, Charlie)
+}
+
+src = open(f'{R}/js/lines.js', encoding='utf-8').read()
+pat = re.compile(r'^\s*(\w+):\s*\{\s*v:\s*\'(\w)\',\s*t:\s*"(.*?)"\s*\},?$', re.M)
+lines = {m.group(1): (m.group(2), m.group(3)) for m in pat.finditer(src)}
+
 man_p = f'{R}/tools/tts_manifest.json'
-man = json.load(open(man_p)) if os.path.exists(man_p) else {}
-os.makedirs(f'{R}/audio', exist_ok=True)
+man = json.load(open(man_p, encoding='utf-8')) if os.path.exists(man_p) else {}
+audio_dir = f'{R}/audio'
+os.makedirs(audio_dir, exist_ok=True)
+
+todo = []
 for k, (v, text) in lines.items():
-    h = hashlib.md5((v + text).encode()).hexdigest(); out = f'{R}/audio/{k}.mp3'
-    if man.get(k) == h and os.path.exists(out): continue
-    vs = {"stability": 0.55, "similarity_boost": 0.75, "style": 0.25, "use_speaker_boost": True, "speed": 0.9}
-    body = json.dumps({"text": text, "model_id": "eleven_multilingual_v2", "voice_settings": vs}).encode()
-    req = urllib.request.Request(f'https://api.elevenlabs.io/v1/text-to-speech/{VOICES[v]}?output_format=mp3_44100_96', data=body, headers={'xi-api-key': key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'})
-    data = None
-    for attempt in range(3):
+    vid = VOICES[v]
+    h = hashlib.md5(f'{vid}|{v}|{text}'.encode('utf-8')).hexdigest()
+    out = f'{audio_dir}/{k}.mp3'
+    if man.get(k) == h and os.path.exists(out) and os.path.getsize(out) > 500:
+        continue
+    todo.append((k, v, vid, text, h, out))
+
+print(f'Total lines: {len(lines)}, to generate: {len(todo)}', flush=True)
+
+def synth_one(item):
+    k, v, vid, text, h, out = item
+    vs = {
+        'stability': 0.55,
+        'similarity_boost': 0.75,
+        'style': 0.25 if v != 'c' else 0.35,
+        'use_speaker_boost': True,
+        'speed': 0.94 if v != 'c' else 0.98,
+    }
+    body = json.dumps({'text': text, 'model_id': 'eleven_turbo_v2_5', 'voice_settings': vs}).encode('utf-8')
+    url = f'https://api.elevenlabs.io/v1/text-to-speech/{vid}?output_format=mp3_44100_96'
+    for attempt in range(4):
         try:
-            with urllib.request.urlopen(req, timeout=120) as r: data = r.read(); break
+            req = urllib.request.Request(
+                url,
+                data=body,
+                headers={'xi-api-key': key, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg'},
+            )
+            with urllib.request.urlopen(req, timeout=45) as r:
+                data = r.read()
+            if len(data) < 200:
+                raise RuntimeError(f'Short audio ({len(data)} bytes)')
+            with open(out, 'wb') as f:
+                f.write(data)
+            return (k, h, len(data), None)
         except Exception as e:
-            print('ERR', k, type(e).__name__, getattr(e, 'code', ''), flush=True); time.sleep(4)
-    if not data: continue
-    open(out, 'wb').write(data); man[k] = h; json.dump(man, open(man_p, 'w'))
-    print('ok', k, len(data), flush=True)
-print('DONE', len(lines), 'lines')
+            if attempt == 3:
+                return (k, h, 0, str(e))
+            time.sleep(1.5 * (attempt + 1))
+
+done = 0
+errors = []
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+    for k, h, nbytes, err in ex.map(synth_one, todo):
+        if err:
+            errors.append((k, err))
+            print(f'ERR {k}: {err}', flush=True)
+        else:
+            man[k] = h
+            done += 1
+            if done % 25 == 0 or done == len(todo):
+                print(f'Progress: {done}/{len(todo)}', flush=True)
+
+removed = 0
+for fn in os.listdir(audio_dir):
+    if fn.endswith('.mp3'):
+        k = fn[:-4]
+        if k not in lines:
+            os.remove(os.path.join(audio_dir, fn))
+            man.pop(k, None)
+            removed += 1
+
+with open(man_p, 'w', encoding='utf-8') as f:
+    json.dump(man, f, indent=2, sort_keys=True)
+
+ids = sorted(k for k in lines if os.path.exists(f'{audio_dir}/{k}.mp3'))
+with open(f'{R}/js/audio_ids.js', 'w', encoding='utf-8') as f:
+    f.write('// Auto-generated by tools/tts.py — every line with a pre-generated ElevenLabs audio/<id>.mp3 clip.\n')
+    f.write('export const AUDIO_IDS = new Set(' + json.dumps(ids) + ');\n')
+
+print(f'Done! Generated: {done}, removed orphans: {removed}, total audio_ids: {len(ids)}, errors: {len(errors)}')
+if errors:
+    raise SystemExit(1)

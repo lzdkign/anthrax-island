@@ -627,9 +627,10 @@ export function createLab(ctx) {
 
   function placeCrewInLab() {
     const spots = [
+      { x: LAB_X - 2.6, z: LAB_Z - 2.2, h: -1.2 }, // James near soil analyzer
+      { x: LAB_X + 2.4, z: LAB_Z + 1.2, h:  1.2 }, // Michael near color mixer
+      { x: LAB_X + 2.4, z: LAB_Z - 4.6, h:  1.5 }, // Nathan near workbench
       { x: LAB_X - 2.6, z: LAB_Z + 4.8, h: -1.1 }, // Pip near microscope
-      { x: LAB_X - 2.6, z: LAB_Z - 2.2, h: -1.2 }, // Moss near soil analyzer
-      { x: LAB_X + 2.4, z: LAB_Z + 1.2, h:  1.2 }, // Beep near color mixer
     ];
     friends.forEach((f, i) => {
       const sp = spots[i % spots.length];
@@ -645,6 +646,7 @@ export function createLab(ctx) {
     transitioning = true;
     const fade = $('#fade');
     fade.classList.add('on');
+    if (v2 && v2.closeTalkBack) v2.closeTalkBack(false);
     Voice.stop();
     setTimeout(() => {
       savedBg = scene.background;
@@ -706,8 +708,8 @@ export function createLab(ctx) {
       hero.place(B.x, B.z + 5.6, 0);
       controls.snapBehind(hero.heading);
       friends.forEach((f, i) => {
-        const a = (i - 1) * .9;
-        f.place(B.x + Math.sin(a) * 2.8, B.z + 7.4 + Math.cos(a) * 1.2, Math.PI);
+        const a = (i - 1.5) * .65;
+        f.place(B.x + Math.sin(a) * 3.1, B.z + 7.4 + Math.cos(a) * 1.1, Math.PI);
       });
       setTimeout(() => {
         fade.classList.remove('on');

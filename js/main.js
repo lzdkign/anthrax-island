@@ -59,9 +59,10 @@ function groundY(x, z) {
 function onDock(x, z) { const d = landmarks.dock; return Math.abs(x - SITES.dock.x) < 1.6 && z > d.z0 - 3 && z < d.end + 1; }
 
 const FRIENDS = [
-  { id: 'pip', name: 'Pip', suit: 'blue', dx: -2.4, dz: -3.2, lines: ['pip_1', 'pip_2'] },
-  { id: 'moss', name: 'Moss', suit: 'olive', dx: 2.4, dz: -3.4, lines: ['moss_1', 'moss_2'] },
-  { id: 'beep', name: 'Beep', suit: 'white', dx: 0, dz: -5.6, lines: ['beep_1', 'beep_2'] },
+  { id: 'james',   name: 'James',   suit: 'olive',  card: 'assets/concepts/card-moss.jpg',  dx: -2.6, dz: -3.1, lines: ['james_g1', 'james_g2'] },
+  { id: 'michael', name: 'Michael', suit: 'white',  card: 'assets/concepts/card-beep.jpg',  dx:  2.6, dz: -3.1, lines: ['michael_g1', 'michael_g2'] },
+  { id: 'nathan',  name: 'Nathan',  suit: 'orange', card: 'assets/concepts/card-scout.jpg', dx: -1.9, dz: -5.5, lines: ['nathan_g1', 'nathan_g2'] },
+  { id: 'pip',     name: 'Pip',     suit: 'blue',   card: 'assets/concepts/card-pip.jpg',   dx:  1.9, dz: -5.5, lines: ['pip_g1', 'pip_g2'] },
 ];
 
 // ---------- cues: tappable signs / props with spoken lines + picture bubble ----------
@@ -104,7 +105,7 @@ async function boot() {
     for (const [id, s] of Object.entries(SITES)) { if (id === 'dock') continue; beacon(id, s.x, id === 'bunker' ? s.z + 5 : s.z, bc[id]); }
     setupCues();
     buildMapPins();
-    v2 = createV2({ scene, camera, controls, hero, friends, landmarks, groundY, onDock, nearestSite, nearestFriend, runHeld: () => runHeld, started: () => started, phase: () => phase, resetSaid: id => { for (const k of Object.keys(said)) delete said[k]; said[id] = true; lastSite = id; }, onTravel: () => { if (lab && lab.inside()) lab.forceExit(); Voice.stop(); cap.classList.remove('on'); bub.classList.remove('on'); bubTarget = null; } });
+    v2 = createV2({ scene, camera, controls, hero, friends, landmarks, groundY, onDock, nearestSite, nearestFriend, runHeld: () => runHeld, started: () => started, phase: () => phase, resetSaid: id => { for (const k of Object.keys(said)) delete said[k]; said[id] = true; lastSite = id; }, onTravel: () => { if (lab && lab.inside()) lab.forceExit(); if (v2 && v2.closeTalkBack) v2.closeTalkBack(false); Voice.stop(); cap.classList.remove('on'); bub.classList.remove('on'); bubTarget = null; } });
     // perf: merge static scenery (not characters / vehicles / markers) into fewer draw calls
     console.info("static merge", JSON.stringify(mergeStatic(scene, [hero.fig.root, ...friends.map(f => f.fig.root), v2.atv.obj, v2.boat.obj, ...scene.children.filter(o => o.isPoints || o.isSprite)])));
     v3 = createV3({ scene, camera, renderer, hero, friends, light, landmarks, v2, started: () => started, phase: () => phase, showBubble });
@@ -203,7 +204,7 @@ function placeBubble() {
 }
 function talkFriend(f) { if (v2) { v2.talk(f); return; }
   const L = f.info.lines[f.n % f.info.lines.length]; f.n++;
-  Voice.play(L); showBubble(f.pos, 'card-' + f.info.id, f.info.name);
+  Voice.play(L); showBubble(f.pos, (f.info.card || 'assets/concepts/card-pip.jpg').replace(/^assets\/concepts\//, '').replace(/\.jpg$/, ''), f.info.name);
 }
 const ray = new THREE.Raycaster();
 function nearestFriend(maxD = 4.5) { let best = null, bd = maxD; for (const f of friends) { const d = Math.hypot(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z); if (d < bd) { bd = d; best = f; } } return best; }
@@ -301,7 +302,7 @@ boot(); loop();
 window.__game = {
   get hero() { return hero; }, get friends() { return friends; }, SITES, get phase() { return phase; }, get suit() { return suit; },
   teleport(x, z, h) { hero.place(x, z, h); controls.snapBehind(h); },
-  say: id => Voice.play(id), heightAt, walkable, solids,
+  say: id => Voice.play(id), Voice, heightAt, walkable, solids,
   renderer,
   look(yaw, pitch) { controls.tYaw = controls.yaw = yaw; if (pitch !== undefined) controls.tPitch = controls.pitch = pitch; },
   get camera() { return camera; }, scene, get v2() { return v2; }, get v3() { return v3; }, get v4() { return v4; }, get v5() { return v5; }, get lab() { return lab; }, controls,

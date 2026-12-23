@@ -14,8 +14,12 @@ export const Voice = {
     const L = LINES[id]; if (!L || !window.speechSynthesis) { this.finish(id); return; }
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(L.t); u.rate = .95; u.pitch = ({ n: .9, p: 1.45, m: 1.0, b: 1.2 })[L.v] ?? 1.1; u.rate = L.v === 'b' ? 1.05 : .95;
-      const vs = speechSynthesis.getVoices(); const en = vs.find(v => /en[-_]GB/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)); if (en) u.voice = en;
+      const u = new SpeechSynthesisUtterance(L.t);
+      u.pitch = ({ n: .90, j: .92, m: .96, t: .85, p: 1.0, c: 1.38 })[L.v] ?? .95;
+      u.rate = L.v === 'c' ? 1.02 : .95;
+      const vs = speechSynthesis.getVoices();
+      const en = vs.find(v => /en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang));
+      if (en) u.voice = en;
       u.onend = u.onerror = () => { if (tok === this.token) this.finish(id); };
       speechSynthesis.speak(u);
     } catch (e) { this.finish(id); }

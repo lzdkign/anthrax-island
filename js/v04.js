@@ -465,7 +465,7 @@ export function createV4(ctx) {
       if (!opts.remote) {
         score += 10; persist(); refreshHUD(); scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump');
         setTimeout(() => floatText('+10 ⭐', b.x, b.y + 2.2, b.z), 1000);
-        const thanks = ['gift_thanks_1', 'gift_thanks_2', 'gift_thanks_3'].filter(k => LINES[k]);
+        const thanks = ['gift_thanks_1', 'gift_thanks_2', 'gift_thanks_3', 'gift_thanks_4'].filter(k => LINES[k]);
         if (thanks.length) setTimeout(() => Voice.play(thanks[Math.floor(Math.random() * thanks.length)]), 1300);
       }
     }

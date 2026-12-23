@@ -64,9 +64,9 @@ export function buildATV() {
   }
   const bumper = tube([-.85, .62, 1.78], [.85, .62, 1.78], .045, steel); g.add(bumper);
   for (const sx of [-1, 1]) g.add(tube([sx * .8, .62, 1.78], [sx * .7, .95, 1.66], .04, steel));
-  // rear bed / cargo
-  const bed = box(1.6, .42, .78, olive, .05); bed.position.set(0, 1.0, -1.3); g.add(bed);
-  const bedTop = box(1.5, .04, .7, oliveD, .01); bedTop.position.set(0, 1.22, -1.3); g.add(bedTop);
+  // rear bed / cargo (lowered slightly for 5th safari jump seat)
+  const bed = box(1.6, .30, .86, olive, .05); bed.position.set(0, .91, -1.34); g.add(bed);
+  const bedTop = box(1.5, .04, .78, oliveD, .01); bedTop.position.set(0, 1.06, -1.34); g.add(bedTop);
   for (const sx of [-1, 1]) { const tl = box(.18, .1, .04, std({ color: 0x8a1410, emissive: 0x5a0806, emissiveIntensity: .6 }), .01); tl.position.set(sx * .62, 1.08, -1.7); g.add(tl); }
   const rbump = tube([-.8, .6, -1.75], [.8, .6, -1.75], .04, steel); g.add(rbump);
   // dash + steering wheel (front left = +X)
@@ -75,19 +75,19 @@ export function buildATV() {
   const sw = new THREE.Group(); const rim = new THREE.Mesh(new THREE.TorusGeometry(.17, .025, 8, 24), black); sw.add(rim);
   for (let i = 0; i < 3; i++) { const s = box(.02, .16, .02, black, .005); const a = i / 3 * Math.PI * 2 + Math.PI / 2; s.position.set(Math.cos(a) * .08, Math.sin(a) * .08, 0); s.rotation.z = a - Math.PI / 2; sw.add(s); }
   sw.position.set(.38, 1.3, .55); sw.rotation.x = -.5; g.add(sw);
-  // seats
-  const seats = { driver: [.38, .86, .05], pip: [-.38, .86, .05], moss: [.38, .86, -.78], beep: [-.38, .86, -.78] };
+  // 5 seats: Charlie (driver) + Pip front, James & Michael middle, Nathan rear safari seat
+  const seats = { driver: [.38, .86, .12], pip: [-.38, .86, .12], james: [.42, .86, -.66], michael: [-.42, .86, -.66], nathan: [0, 1.08, -1.34] };
   for (const [k, p] of Object.entries(seats)) { const s = bucketSeat(seatM, black); s.position.set(...p); g.add(s); }
   // roll cage
   const R = .045;
   for (const sx of [-1, 1]) {
     g.add(tube([sx * .8, 1.1, .72], [sx * .8, 2.12, .5], R, steel));
-    g.add(tube([sx * .8, 2.12, .5], [sx * .8, 2.14, -1.12], R, steel));
-    g.add(tube([sx * .8, 2.14, -1.12], [sx * .82, 1.2, -1.66], R, steel));
+    g.add(tube([sx * .8, 2.12, .5], [sx * .8, 2.18, -1.52], R, steel));
+    g.add(tube([sx * .8, 2.18, -1.52], [sx * .82, 1.15, -1.72], R, steel));
     g.add(tube([sx * .8, 1.2, -.2], [sx * .84, .9, -.25], .03, steel));
   }
   g.add(tube([-.8, 2.12, .5], [.8, 2.12, .5], R, steel));
-  g.add(tube([-.8, 2.14, -1.12], [.8, 2.14, -1.12], R, steel));
+  g.add(tube([-.8, 2.18, -1.52], [.8, 2.18, -1.52], R, steel));
   g.add(tube([-.8, 2.13, -.3], [.8, 2.13, -.3], .035, steel));
   // roof rack with crates
   for (const sx of [-1, 1]) g.add(tube([sx * .84, 2.2, .55], [sx * .84, 2.2, -1.15], .025, steel));
@@ -153,7 +153,9 @@ export function buildRaft() {
   const prop = new THREE.Group(); for (let i = 0; i < 3; i++) { const bl = box(.04, .2, .07, grey, .01); const a = i / 3 * Math.PI * 2; bl.position.set(Math.cos(a) * .1, Math.sin(a) * .1, 0); bl.rotation.z = a; prop.add(bl); }
   prop.position.set(0, -.36, -.32); mot.add(prop);
   mot.position.set(0, .25, -HZ - .35); g.add(mot);
-  g.userData = { seats: { driver: [.42, .41, -.65], pip: [-.4, .41, -.65], moss: [.4, .41, .55], beep: [-.4, .41, .55] }, prop, motor: mot };
+  // 5th bow lookout seat cushion
+  const bowSeat = box(.76, .08, .44, std({ color: 0x3b3a33, roughness: .75 }), .03); bowSeat.position.set(0, .42, 1.18); g.add(bowSeat);
+  g.userData = { seats: { driver: [.42, .41, -.70], pip: [-.42, .41, -.70], james: [.42, .41, .35], michael: [-.42, .41, .35], nathan: [0, .46, 1.18] }, prop, motor: mot };
   return g;
 }
 

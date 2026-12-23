@@ -106,7 +106,7 @@ export function createV2(ctx) {
   // (t declared above)
 
   // ---------- seating ----------
-  const seatOf = { pip: 'pip', moss: 'moss', beep: 'beep' };
+  const seatOf = { james: 'james', michael: 'michael', nathan: 'nathan', pip: 'pip' };
   function seatCrew(v) {
     const seats = v.obj.userData.seats;
     const all = [[hero, 'driver', true], ...friends.map(f => [f, seatOf[f.info.id], false])];
@@ -190,8 +190,8 @@ export function createV2(ctx) {
   }
 
   // ---------- crew follow ----------
-  const FORM = { pip: [-1.7, -2.1], moss: [1.7, -2.4], beep: [.2, -3.9] };
-  const IDLE = { pip: [-2.0, .6], moss: [2.0, .5], beep: [.1, 2.3] };
+  const FORM = { james: [-2.0, -2.0], michael: [2.0, -2.0], nathan: [-1.1, -3.7], pip: [1.1, -3.7] };
+  const IDLE = { james: [-2.2, .6], michael: [2.2, .5], nathan: [-1.2, 2.2], pip: [1.2, 2.2] };
   let idleT = 0;
   function slotFor(f, idle) {
     const [lx, lz] = (idle ? IDLE : FORM)[f.info.id];
@@ -243,7 +243,7 @@ export function createV2(ctx) {
   }
   function placeCrewAround(cx, cz, faceX, faceZ, radius = 3.0) {
     const base = Math.atan2(cx - faceX, cz - faceZ); // direction from landmark to centre -> crew stand on that side in an arc
-    const offs = [-.75, .75, 0]; const rads = [radius, radius, radius + 1.4];
+    const offs = [-.85, .85, -.32, .32]; const rads = [radius, radius, radius + 1.4, radius + 1.4];
     friends.forEach((f, i) => {
       let placed = null;
       for (let k = 0; k < 10 && !placed; k++) {
@@ -261,21 +261,208 @@ export function createV2(ctx) {
     idleT = 3;
   }
 
-  // ---------- conversations ----------
+  // ---------- conversations + Audio-First Talk-Back (Charlie + James, Michael, Nathan, Pip) ----------
   const bub = $('#talkbub'); let bubW = null, bubT = 0;
   const queue = []; let banTimer = 22 + Math.random() * 10, banN = 0, lastSpoke = -1e9;
   const rot = {};
+  const VOICE_FRIEND = { j: 'james', m: 'michael', t: 'nathan', p: 'pip' };
+  const FRIEND_VOICE = { james: 'j', michael: 'm', nathan: 't', pip: 'p' };
+  const FRIEND_COLOR = { james: '#5f6b34', michael: '#7f786a', nathan: '#e85a1b', pip: '#2f86d6' };
   function pick(list) { const k = list.join('|'); rot[k] = ((rot[k] ?? -1) + 1) % list.length; return list[rot[k]]; }
   function friendById(id) { return friends.find(f => f.info.id === id); }
   function say(id, o = {}) {
     const L = LINES[id]; if (!L) return;
-    const w = ['p', 'm', 'b'].includes(L.v) ? friendById({ p: 'pip', m: 'moss', b: 'beep' }[L.v]) : null;
+    let w = null, who = null, img = null;
+    if (L.v === 'c') {
+      w = hero; who = 'charlie'; img = 'assets/concepts/card-scout.jpg';
+    } else if (VOICE_FRIEND[L.v]) {
+      w = friendById(VOICE_FRIEND[L.v]);
+      if (w) { who = w.info.id; img = w.info.card || 'assets/concepts/card-pip.jpg'; }
+    }
     Voice.play(id);
-    if (w) { bub.querySelector('img').src = 'assets/concepts/card-' + w.info.id + '.jpg'; bub.querySelector('span').textContent = L.t; bub.dataset.who = w.info.id; bub.classList.add('on'); bubW = w; bubT = 0; bubHold = false; }
+    if (w) {
+      bub.querySelector('img').src = img;
+      bub.querySelector('span').textContent = L.t;
+      bub.dataset.who = who;
+      bub.classList.add('on');
+      bubW = w; bubT = 0; bubHold = false;
+    }
     lastSpoke = t;
   }
   let bubHold = false;
-  Voice.on((ev, id) => { if (ev === 'ended' && bubW) bubT = .9; });
+
+  // ---- Talk-Back option sets (3 big picture + color-coded choices read aloud automatically) ----
+  const TB_SETS = {
+    explore: [
+      { id: 'atv',   icon: '🏎️', label: 'Drive ATV!',    o: 'tb_o_atv',   c: 'tb_c_atv',   r: 'tb_r_atv'   },
+      { id: 'dig',   icon: '⛏️', label: 'Dig treasure!', o: 'tb_o_dig',   c: 'tb_c_dig',   r: 'tb_r_dig'   },
+      { id: 'hi5',   icon: '✋',  label: 'High five!',    o: 'tb_o_hi5',   c: 'tb_c_hi5',   r: 'tb_r_hi5'   },
+    ],
+    lab: [
+      { id: 'lab',   icon: '🧪', label: 'Bunker lab!',   o: 'tb_o_lab',   c: 'tb_c_lab',   r: 'tb_r_lab'   },
+      { id: 'sci',   icon: '🔬', label: 'Cool science!', o: 'tb_o_sci',   c: 'tb_c_sci',   r: 'tb_r_sci'   },
+      { id: 'cool',  icon: '😎', label: 'So cool!',      o: 'tb_o_cool',  c: 'tb_c_cool',  r: 'tb_r_cool'  },
+    ],
+    camp: [
+      { id: 'smore', icon: '🔥', label: "Make s'mores!", o: 'tb_o_smore', c: 'tb_c_smore', r: 'tb_r_smore' },
+      { id: 'boat',  icon: '🚤', label: 'Ride boat!',    o: 'tb_o_boat',  c: 'tb_c_boat',  r: 'tb_r_boat'  },
+      { id: 'team',  icon: '⭐', label: 'Best team!',    o: 'tb_o_team',  c: 'tb_c_team',  r: 'tb_r_team'  },
+    ],
+    fun: [
+      { id: 'race',  icon: '🏃', label: 'Race me!',      o: 'tb_o_race',  c: 'tb_c_race',  r: 'tb_r_race'  },
+      { id: 'spook', icon: '👻', label: 'Spooky?',       o: 'tb_o_spook', c: 'tb_c_spook', r: 'tb_r_spook' },
+      { id: 'thx',   icon: '❤️', label: 'Thanks!',       o: 'tb_o_thx',   c: 'tb_c_thx',   r: 'tb_r_thx'   },
+    ],
+  };
+  const TB_KEYS = ['explore', 'lab', 'camp', 'fun'];
+  let tbRot = 0;
+
+  // Build #talkback DOM once
+  let tbEl = document.getElementById('talkback');
+  if (!tbEl) {
+    tbEl = document.createElement('div');
+    tbEl.id = 'talkback';
+    tbEl.setAttribute('aria-label', 'Choose what Charlie says back');
+    tbEl.innerHTML =
+      '<div class="tb-head">' +
+        '<div class="tb-who"><img alt=""><span class="tb-name"></span></div>' +
+        '<div class="tb-ctrls">' +
+          '<button type="button" class="tb-replay" aria-label="Read options again">🔊</button>' +
+          '<button type="button" class="tb-close" aria-label="Close">✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="tb-opts"></div>';
+    document.body.appendChild(tbEl);
+  }
+  const tbOptsEl = tbEl.querySelector('.tb-opts');
+  const tbImgEl = tbEl.querySelector('.tb-who img');
+  const tbNameEl = tbEl.querySelector('.tb-name');
+  const tbReplayEl = tbEl.querySelector('.tb-replay');
+  const tbCloseEl = tbEl.querySelector('.tb-close');
+
+  let tbOpen = false;
+  let tbFriend = null;
+  let tbOptions = [];
+  let tbReadQueue = []; // array of { lineId, optIndex } (-1 for prompt)
+  let tbReadingIdx = -1;
+  let tbActiveReadLine = null;
+  let pendingTalkBack = null; // { friend, waitForId }
+  let pendingFriendReply = null; // { charlieLineId, replyId }
+
+  function setReadingHighlight(idx) {
+    tbReadingIdx = idx;
+    const btns = tbOptsEl.querySelectorAll('.tb-opt');
+    btns.forEach((b, i) => b.classList.toggle('reading', i === idx));
+  }
+
+  function advanceTalkBackReadout() {
+    if (!tbOpen) return;
+    if (!tbReadQueue.length) {
+      tbActiveReadLine = null;
+      setReadingHighlight(-1);
+      return;
+    }
+    const next = tbReadQueue.shift();
+    tbActiveReadLine = next.lineId;
+    setReadingHighlight(next.optIndex);
+    Voice.play(next.lineId);
+  }
+
+  function startTalkBackReadout(skipPrompt = false) {
+    if (!tbOpen || !tbOptions.length) return;
+    tbReadQueue = [];
+    if (!skipPrompt && LINES.tb_prompt) tbReadQueue.push({ lineId: 'tb_prompt', optIndex: -1 });
+    tbOptions.forEach((opt, idx) => tbReadQueue.push({ lineId: opt.o, optIndex: idx }));
+    advanceTalkBackReadout();
+  }
+
+  function closeTalkBack(stopVoice = true) {
+    pendingTalkBack = null;
+    tbReadQueue = [];
+    tbActiveReadLine = null;
+    setReadingHighlight(-1);
+    if (!tbOpen) return;
+    tbOpen = false;
+    tbFriend = null;
+    tbEl.classList.remove('on');
+    document.body.classList.remove('talkback-open');
+    if (stopVoice) Voice.stop();
+  }
+
+  function pickTalkBackOption(idx) {
+    if (!tbOpen || !tbFriend || !tbOptions[idx]) return;
+    const opt = tbOptions[idx];
+    const f = tbFriend;
+    const fv = FRIEND_VOICE[f.info.id] || 'j';
+    const replyId = opt.r + '_' + fv;
+    closeTalkBack(false);
+    queue.length = 0;
+    // Charlie speaks in his boy voice with a speech bubble over Charlie
+    pendingFriendReply = LINES[replyId] ? { charlieLineId: opt.c, replyId } : null;
+    say(opt.c);
+    lastSpoke = t;
+    banTimer = Math.max(banTimer, 22);
+  }
+
+  function chooseTalkBackSet() {
+    if (document.body.classList.contains('in-lab')) return TB_SETS.lab;
+    const s = ctx.nearestSite ? ctx.nearestSite(1.3) : null;
+    if (s === 'bunker' && tbRot % 2 === 0) { tbRot++; return TB_SETS.lab; }
+    if ((s === 'camp' || mode === 'boat') && tbRot % 2 === 0) { tbRot++; return TB_SETS.camp; }
+    const key = TB_KEYS[tbRot++ % TB_KEYS.length];
+    return TB_SETS[key];
+  }
+
+  function openTalkBack(f) {
+    if (!f || !started() || ctx.phase() !== 'play') return;
+    if (document.getElementById('mapov')?.classList.contains('on')) return;
+    tbFriend = f;
+    tbOptions = chooseTalkBackSet();
+    tbImgEl.src = f.info.card || 'assets/concepts/card-pip.jpg';
+    tbNameEl.textContent = f.info.name;
+    tbEl.style.setProperty('--tb-accent', FRIEND_COLOR[f.info.id] || '#2f86d6');
+    tbOptsEl.innerHTML = '';
+    tbOptions.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tb-opt tb-c' + (i + 1);
+      btn.dataset.idx = String(i);
+      btn.setAttribute('aria-label', (i + 1) + ': ' + opt.label);
+      btn.innerHTML = '<span class="tb-num">' + (i + 1) + '</span><span class="tb-ico">' + opt.icon + '</span><span class="tb-lbl">' + opt.label + '</span>';
+      btn.addEventListener('click', (e) => { e.stopPropagation(); pickTalkBackOption(i); });
+      tbOptsEl.appendChild(btn);
+    });
+    tbOpen = true;
+    tbEl.classList.add('on');
+    document.body.classList.add('talkback-open');
+    startTalkBackReadout(false);
+  }
+
+  tbReplayEl.addEventListener('click', (e) => { e.stopPropagation(); startTalkBackReadout(true); });
+  tbCloseEl.addEventListener('click', (e) => { e.stopPropagation(); closeTalkBack(true); });
+
+  Voice.on((ev, id) => {
+    if (ev === 'ended') {
+      if (bubW) bubT = .9;
+      if (pendingTalkBack && pendingTalkBack.waitForId === id) {
+        const pf = pendingTalkBack.friend;
+        pendingTalkBack = null;
+        setTimeout(() => { if (!tbOpen && started() && ctx.phase() === 'play') openTalkBack(pf); }, 180);
+        return;
+      }
+      if (pendingFriendReply && pendingFriendReply.charlieLineId === id) {
+        const rid = pendingFriendReply.replyId;
+        pendingFriendReply = null;
+        setTimeout(() => { if (!tbOpen && started() && ctx.phase() === 'play') say(rid); }, 260);
+        return;
+      }
+      if (tbOpen && tbActiveReadLine === id) {
+        tbActiveReadLine = null;
+        setTimeout(() => { if (tbOpen) advanceTalkBackReadout(); }, 180);
+      }
+    }
+  });
+
   function updateBubble(dt) {
     if (!bubW) return;
     if (bubT > 0) { bubT -= dt; if (bubT <= 0) { bub.classList.remove('on'); bubW = null; return; } }
@@ -292,8 +479,9 @@ export function createV2(ctx) {
     return out.length ? out : [fid + '_g1', fid + '_g2', fid + '_g3'];
   }
   let talkN = 0;
-  // Talk: a friend chats (site suggestion) - rotates through the crew
+  // Talk: a friend chats, then automatically opens the audio-first Talk-Back panel so Charlie can reply!
   function talk(f) {
+    closeTalkBack(false);
     queue.length = 0;
     if (!f) { f = friends[talkN++ % friends.length]; }
     const fid = f.info.id;
@@ -301,9 +489,11 @@ export function createV2(ctx) {
     if (mode === 'atv') id = pick([fid + '_atv1', fid + '_atv2']);
     else if (mode === 'boat') id = pick([fid + '_boat1', fid + '_boat2']);
     else { const s = ctx.nearestSite(1.3); const site = s ? siteLines(fid, s) : []; id = pick([...site, fid + '_g1', fid + '_g2']); }
+    pendingTalkBack = { friend: f, waitForId: id };
     say(id);
   }
   function arriveChat(site) {
+    if (tbOpen || pendingTalkBack) return;
     queue.length = 0;
     const order = [...friends].sort(() => Math.random() - .5);
     const a = order[0], b = order[1];
@@ -314,13 +504,21 @@ export function createV2(ctx) {
   let arriveT = null;
   function scheduleArrive(site) { arriveT = { site, at: t + 2.2 }; }
   function updateChat(dt) {
-    if (arriveT && t >= arriveT.at) { const s = arriveT.site; arriveT = null; if (!Voice.busy) arriveChat(s); else arriveT = { site: s, at: t + 1 }; }
-    if (queue.length && !Voice.busy && !arriveT) { const q = queue[0]; q.delay -= dt; if (q.delay <= 0) { queue.shift(); say(q.id); } }
-    // ambient banter
+    // Auto-dismiss Talk-Back if Charlie walks far away from the friend on foot or leaves play phase
+    if (tbOpen) {
+      if (ctx.phase() !== 'play') { closeTalkBack(true); }
+      else if (mode === 'foot' && tbFriend) {
+        const d = Math.hypot(hero.pos.x - tbFriend.pos.x, hero.pos.z - tbFriend.pos.z);
+        if (d > 8.5) closeTalkBack(true);
+      }
+    }
+    if (arriveT && t >= arriveT.at) { const s = arriveT.site; arriveT = null; if (!Voice.busy && !tbOpen) arriveChat(s); else arriveT = { site: s, at: t + 1 }; }
+    if (queue.length && !Voice.busy && !arriveT && !tbOpen) { const q = queue[0]; q.delay -= dt; if (q.delay <= 0) { queue.shift(); say(q.id); } }
+    // ambient banter (never interrupts Talk-Back)
     banTimer -= dt;
     if (banTimer <= 0) {
       banTimer = 26 + Math.random() * 16;
-      if (!Voice.busy && !queue.length && started() && ctx.phase() === 'play' && t - lastSpoke > 10) {
+      if (!Voice.busy && !queue.length && !tbOpen && !pendingTalkBack && started() && ctx.phase() === 'play' && t - lastSpoke > 10) {
         banN = banN % 6 + 1; say('ban_' + banN + 'a'); queue.push({ id: 'ban_' + banN + 'b', delay: .5 });
       }
     }
@@ -603,7 +801,7 @@ export function createV2(ctx) {
   }
 
   return {
-    update, onAction, travelTo, talk, mode: () => mode, atv, boat,
+    update, onAction, travelTo, talk, closeTalkBack, openTalkBack, pickTalkBackOption, talkBackState: () => ({ open: tbOpen, friend: tbFriend ? tbFriend.info.id : null, readingIdx: tbReadingIdx, options: tbOptions.map(o => o.id) }), mode: () => mode, atv, boat,
     friends,
     enterATV, exitATV, enterBoat, exitBoat, returnToDock,
     enterPassenger, exitPassenger, seatRemote, unseatRemote, setRemoteDriver, setRemoteVehicle,
