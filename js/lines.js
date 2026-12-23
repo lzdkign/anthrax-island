@@ -258,4 +258,14 @@ export const LINES = {
   tb_r_thx_m:   { v: 'm', t: "You're welcome, Charlie! Thanks for being such a great captain!" },
   tb_r_thx_t:   { v: 't', t: "Always happy to explore with you, Charlie!" },
   tb_r_thx_p:   { v: 'p', t: "Thanks for bringing us along, Charlie! Let's keep having fun!" },
+
+  // ---- wet-metal bunker facility / secret sample vaults ----
+  lab_facility:   { v: 'n', t: "Whoa, Charlie! This whole underground bunker is a wet metal science facility! Follow the glowing arrows to find secret sample vaults!" },
+  lab_vault_find: { v: 'j', t: "Secret sample vault ahead, Charlie! Tap the big glowing button to open it!" },
+  lab_vault_open: { v: 'n', t: "Vault open! Look at all those sealed glowing spore jars from the island. Top-secret sealed anthrax samples for the research lab!" },
+  lab_vault_lock: { v: 't', t: "This vault is locked, Charlie! Tap the matching biohazard picture to unlock the top-secret sample archive!" },
+  lab_vault_cold: { v: 'm', t: "Cold storage unlocked! These freezers hold sealed spore jars ready for science tests. Awesome find, Charlie!" },
+  lab_jar_scan:   { v: 'p', t: "Scan the sealed jars, Charlie! Tap every glowing spore jar you see!" },
+  lab_jar_done:   { v: 'n', t: "Jar scan complete! Those sealed anthrax samples are safe and glowing. Twenty-five points!" },
+  lab_decon:      { v: 'j', t: "Wash station! Drippy pipes and wet floors — just like a real bunker lab." },
 };
