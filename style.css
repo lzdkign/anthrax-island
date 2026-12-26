@@ -53,7 +53,7 @@ body.playing #stick { display: block; }
 #talkbub span { font-size: 15px; color: #222; }
 #caption { position: fixed; left: 50%; bottom: calc(10px + var(--safe-b)); transform: translateX(-50%); max-width: min(46vw, 520px); padding: 4px 10px; border-radius: 9px; background: rgba(0,0,0,.42); color: rgba(255,255,255,.9); font-size: 13px; line-height: 1.35; text-align: center; z-index: 8; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #caption.on { opacity: 1; }
-#place { position: fixed; left: 50%; top: calc(16px + var(--safe-t)); transform: translateX(-50%); padding: 6px 16px; border-radius: 14px; background: rgba(0,0,0,.4); color: #fff; font-weight: 700; letter-spacing: .06em; opacity: 0; transition: opacity .5s; pointer-events: none; z-index: 8; }
+#place { position: fixed; left: 50%; top: calc(8px + var(--safe-t)); transform: translateX(-50%); padding: 4px 12px; border-radius: 10px; background: rgba(10,14,18,.62); color: rgba(255,255,255,.94); font-size: 13px; font-weight: 700; letter-spacing: .05em; opacity: 0; transition: opacity .45s; pointer-events: none; z-index: 8; white-space: nowrap; }
 #place.on { opacity: 1; }
 
 #mapov { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(8,12,16,.7); }
@@ -136,10 +136,10 @@ body:not(.night) #timebtn { background-color: rgba(250,246,235,.9); }
 #sleepov .bigz { position: relative; color: #e8ecff; font-weight: 900; font-size: clamp(70px, 16vw, 150px); text-shadow: 0 0 30px rgba(150,170,255,.8); animation: bobz 2s ease-in-out infinite; transition: opacity .6s; }
 #sleepov .bigz span { font-size: .6em; } #sleepov .bigz span + span { font-size: .4em; }
 
-@media (max-width: 900px) { #energy .track { width: clamp(70px, 12vw, 110px); } #timebtn { left: calc(284px + var(--safe-l)); width: 44px; height: 44px; top: calc(12px + var(--safe-t)); } }
+@media (max-width: 900px), (max-height: 500px) { #energy { left: calc(82px + var(--safe-l)); padding: 4px 10px 4px 6px; } #energy .track { width: clamp(62px, 10vw, 94px); } #timebtn { left: calc(234px + var(--safe-l)); width: 42px; height: 42px; top: calc(12px + var(--safe-t)); } #place { top: calc(6px + var(--safe-t)); padding: 3px 10px; font-size: 12px; } }
 
 /* ---- v0.4: points, backpack, emoji wheel, bubbles ---- */
-#score4 { position: fixed; top: calc(58px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 12; display: none; align-items: center; gap: 6px; padding: 4px 14px 4px 8px; border-radius: 22px; background: rgba(250,246,235,.94); box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; }
+#score4 { position: fixed; top: calc(20px + var(--safe-t)); right: calc(248px + var(--safe-r)); left: auto; transform: none; z-index: 12; display: none; align-items: center; gap: 6px; padding: 4px 14px 4px 8px; border-radius: 22px; background: rgba(250,246,235,.94); box-shadow: 0 4px 14px rgba(0,0,0,.35); pointer-events: none; }
 #score4.show { display: flex; }
 #score4 .star { width: 30px; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z' fill='%23f5b81a' stroke='%23a86f05' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; }
 #score4 b { font-size: 26px; font-weight: 900; color: #3a2c08; min-width: 28px; text-align: center; line-height: 1; }
@@ -200,7 +200,7 @@ body:not(.night) #timebtn { background-color: rgba(250,246,235,.9); }
 #action[data-icon=dig]::after { content: '⛏️'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 60px; }
 
 @media (max-width: 900px), (max-height: 500px) {
-  #score4 { top: calc(54px + var(--safe-t)); padding: 3px 10px 3px 6px; }
+  #score4 { top: calc(16px + var(--safe-t)); right: calc(242px + var(--safe-r)); left: auto; transform: none; padding: 3px 10px 3px 6px; }
   #score4 .star { width: 24px; height: 24px; } #score4 b { font-size: 21px; }
   #emobtn, #bagbtn { width: 58px; height: 58px; bottom: calc(190px + var(--safe-b)); }
   #emobtn { left: calc(130px + var(--safe-l)); font-size: 34px; line-height: 58px; }

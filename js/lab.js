@@ -220,43 +220,38 @@ function makeGrateFloorSet(repX = 6, repY = 6) {
   const g = c.getContext('2d'), gb = b.getContext('2d'), gr = r.getContext('2d');
   const rng = mulberry32(417);
 
-  // Deep dark sump underneath
-  g.fillStyle = '#05080b'; g.fillRect(0, 0, 512, 512);
-  gb.fillStyle = '#141414'; gb.fillRect(0, 0, 512, 512);
-  gr.fillStyle = '#383838'; gr.fillRect(0, 0, 512, 512); // damp sump sheen
+  // Deep dark non-reflective subfloor trench underneath
+  g.fillStyle = '#020406'; g.fillRect(0, 0, 512, 512);
+  gb.fillStyle = '#0c0c0c'; gb.fillRect(0, 0, 512, 512);
+  gr.fillStyle = '#d4d4d4'; gr.fillRect(0, 0, 512, 512); // matte dark trench (no white glare!)
 
-  // Grating mesh bars
+  // Dry industrial steel grating bars (roughness ~0.58-0.70)
   const cell = 32;
   for (let y = 0; y < 512; y += cell) {
-    g.fillStyle = '#1f272e'; g.fillRect(0, y, 512, 6);
-    g.fillStyle = 'rgba(190,215,230,.18)'; g.fillRect(0, y, 512, 2);
+    g.fillStyle = '#1d242a'; g.fillRect(0, y, 512, 6);
+    g.fillStyle = 'rgba(170,192,208,.12)'; g.fillRect(0, y, 512, 1.5);
     gb.fillStyle = '#d4d4d4'; gb.fillRect(0, y, 512, 6);
-    gr.fillStyle = '#848484'; gr.fillRect(0, y, 512, 6);
+    gr.fillStyle = '#9e9e9e'; gr.fillRect(0, y, 512, 6);
   }
   for (let x = 0; x < 512; x += cell) {
-    g.fillStyle = '#192026'; g.fillRect(x, 0, 5, 512);
-    g.fillStyle = 'rgba(170,195,215,.14)'; g.fillRect(x, 0, 1.5, 512);
+    g.fillStyle = '#171d22'; g.fillRect(x, 0, 5, 512);
+    g.fillStyle = 'rgba(155,178,195,.10)'; g.fillRect(x, 0, 1.5, 512);
     gb.fillStyle = '#b8b8b8'; gb.fillRect(x, 0, 5, 512);
-    gr.fillStyle = '#909090'; gr.fillRect(x, 0, 5, 512);
+    gr.fillStyle = '#acacac'; gr.fillRect(x, 0, 5, 512);
   }
   // Heavy steel panel border frames (2x2 per 512 tile)
   for (let i = 0; i <= 512; i += 256) {
-    g.fillStyle = '#262f37'; g.fillRect(0, i - 6, 512, 12); g.fillRect(i - 6, 0, 12, 512);
-    g.fillStyle = 'rgba(200,220,235,.15)'; g.fillRect(0, i - 6, 512, 2);
+    g.fillStyle = '#232b32'; g.fillRect(0, i - 6, 512, 12); g.fillRect(i - 6, 0, 12, 512);
+    g.fillStyle = 'rgba(180,200,215,.11)'; g.fillRect(0, i - 6, 512, 2);
     gb.fillStyle = '#f0f0f0'; gb.fillRect(0, i - 6, 512, 12); gb.fillRect(i - 6, 0, 12, 512);
+    gr.fillStyle = '#969696'; gr.fillRect(0, i - 6, 512, 12); gr.fillRect(i - 6, 0, 12, 512);
   }
-  // Rust flecks & glossy wet puddles on bars
-  for (let i = 0; i < 24; i++) {
-    const px = rng() * 512, py = rng() * 512, pr = 18 + rng() * 44;
+  // Subtle rust flecks & grime on grating bars (no puddles on grating!)
+  for (let i = 0; i < 28; i++) {
+    const px = rng() * 512, py = rng() * 512, pr = 14 + rng() * 36;
     const rg = g.createRadialGradient(px, py, 2, px, py, pr);
-    rg.addColorStop(0, 'rgba(95,46,20,.26)'); rg.addColorStop(1, 'rgba(95,46,20,0)');
+    rg.addColorStop(0, 'rgba(88,42,18,.28)'); rg.addColorStop(1, 'rgba(88,42,18,0)');
     g.fillStyle = rg; g.beginPath(); g.arc(px, py, pr, 0, Math.PI * 2); g.fill();
-  }
-  for (let i = 0; i < 18; i++) {
-    const px = rng() * 512, py = rng() * 512, rad = 32 + rng() * 75;
-    const rg = gr.createRadialGradient(px, py, 2, px, py, rad);
-    rg.addColorStop(0, 'rgba(55,55,55,.45)'); rg.addColorStop(1, 'rgba(55,55,55,0)');
-    gr.fillStyle = rg; gr.beginPath(); gr.arc(px, py, rad, 0, Math.PI * 2); gr.fill();
   }
 
   return {
@@ -475,6 +470,273 @@ function makeShadowTex() {
   const t = new THREE.CanvasTexture(c); return t;
 }
 
+
+function makeBlastDoorSet() {
+  const c = document.createElement('canvas'), b = document.createElement('canvas'), r = document.createElement('canvas');
+  c.width = c.height = b.width = b.height = r.width = r.height = 512;
+  const g = c.getContext('2d'), gb = b.getContext('2d'), gr = r.getContext('2d');
+  const rng = mulberry32(911);
+
+  g.fillStyle = '#31393d'; g.fillRect(0, 0, 512, 512);
+  gb.fillStyle = '#808080'; gb.fillRect(0, 0, 512, 512);
+  gr.fillStyle = '#9a9a9a'; gr.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 90; i++) {
+    const x = rng() * 512, y = rng() * 512, w = 24 + rng() * 90, h = 16 + rng() * 70;
+    const v = 42 + Math.floor(rng() * 24);
+    g.fillStyle = `rgba(${v},${v + 6},${v + 4},.24)`;
+    g.fillRect(x, y, w, h);
+    const rv = 120 + Math.floor(rng() * 65);
+    gr.fillStyle = `rgba(${rv},${rv},${rv},.25)`;
+    gr.fillRect(x, y, w, h);
+  }
+  g.strokeStyle = 'rgba(12,16,18,.65)'; g.lineWidth = 3;
+  gb.strokeStyle = '#303030'; gb.lineWidth = 4;
+  for (const y of [128, 256, 384]) {
+    g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke();
+    gb.beginPath(); gb.moveTo(0, y); gb.lineTo(512, y); gb.stroke();
+  }
+  for (let i = 0; i < 75; i++) {
+    const px = rng() * 512, py = rng() * 512, rw = 5 + rng() * 26, rh = 4 + rng() * 18;
+    g.fillStyle = rng() > .42 ? 'rgba(98,46,20,.65)' : 'rgba(24,28,32,.72)';
+    g.beginPath(); g.ellipse(px, py, rw * .5, rh * .5, rng() * Math.PI, 0, Math.PI * 2); g.fill();
+    gb.fillStyle = '#4a4a4a';
+    gb.beginPath(); gb.ellipse(px, py, rw * .5, rh * .5, 0, 0, Math.PI * 2); gb.fill();
+    gr.fillStyle = '#dcdcdc';
+    gr.beginPath(); gr.ellipse(px, py, rw * .5, rh * .5, 0, 0, Math.PI * 2); gr.fill();
+  }
+  for (let i = 0; i < 36; i++) {
+    const sx = (i < 12) ? (220 + rng() * 72) : (rng() * 512);
+    const sy = (i < 12) ? (230 + rng() * 40) : (rng() * 260);
+    const sh = 45 + rng() * 170, sw = 2 + rng() * 6;
+    const rg = g.createLinearGradient(sx, sy, sx, sy + sh);
+    rg.addColorStop(0, 'rgba(116,52,20,.58)');
+    rg.addColorStop(.55, 'rgba(84,38,16,.28)');
+    rg.addColorStop(1, 'rgba(84,38,16,0)');
+    g.fillStyle = rg; g.fillRect(sx - sw / 2, sy, sw, sh);
+  }
+  const kg = g.createLinearGradient(0, 410, 0, 512);
+  kg.addColorStop(0, 'rgba(18,15,12,0)');
+  kg.addColorStop(1, 'rgba(14,11,8,.78)');
+  g.fillStyle = kg; g.fillRect(0, 410, 512, 102);
+  gr.fillStyle = '#e0e0e0'; gr.fillRect(0, 430, 512, 82);
+
+  g.strokeStyle = 'rgba(195,210,220,.18)'; g.lineWidth = 1;
+  for (let i = 0; i < 60; i++) {
+    const x0 = rng() * 512, y0 = rng() * 512;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (rng() - .5) * 44, y0 + (rng() - .5) * 28); g.stroke();
+  }
+  return {
+    map: makeTex(c, true, 1, 1),
+    bumpMap: makeTex(b, false, 1, 1),
+    roughnessMap: makeTex(r, false, 1, 1),
+  };
+}
+
+function makeDiamondPlateTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#252c32'; g.fillRect(0, 0, 256, 256);
+  for (let y = 8; y < 256; y += 24) {
+    for (let x = 8; x < 256; x += 24) {
+      g.save();
+      g.translate(x, y);
+      g.rotate(((x + y) / 24) % 2 === 0 ? Math.PI / 4 : -Math.PI / 4);
+      g.fillStyle = '#4a5560'; g.fillRect(-7, -2.5, 14, 5);
+      g.fillStyle = '#12161a'; g.fillRect(-7, 2, 14, 1.5);
+      g.restore();
+    }
+  }
+  g.fillStyle = '#9a7418'; g.fillRect(0, 212, 256, 44);
+  g.fillStyle = '#15181c';
+  for (let x = -44; x < 300; x += 32) {
+    g.beginPath(); g.moveTo(x, 212); g.lineTo(x + 16, 212); g.lineTo(x + 4, 256); g.lineTo(x - 12, 256); g.closePath(); g.fill();
+  }
+  g.fillStyle = 'rgba(20,18,16,.38)';
+  for (let i = 0; i < 18; i++) g.fillRect((i * 47) % 240, 214 + (i * 11) % 36, 18, 6);
+  return makeTex(c, true, 3, 1);
+}
+
+function makeEnamelSet(baseHex = '#48545e', seed = 701) {
+  const c = document.createElement('canvas'), b = document.createElement('canvas'), r = document.createElement('canvas');
+  c.width = c.height = b.width = b.height = r.width = r.height = 512;
+  const g = c.getContext('2d'), gb = b.getContext('2d'), gr = r.getContext('2d');
+  const rng = mulberry32(seed);
+  g.fillStyle = baseHex; g.fillRect(0, 0, 512, 512);
+  gb.fillStyle = '#808080'; gb.fillRect(0, 0, 512, 512);
+  gr.fillStyle = '#6c6c6c'; gr.fillRect(0, 0, 512, 512);
+
+  for (let x = 0; x < 512; x += 2) {
+    const a = (rng() - .5) * .08;
+    g.fillStyle = a > 0 ? `rgba(255,255,255,${a.toFixed(3)})` : `rgba(0,0,0,${(-a).toFixed(3)})`;
+    g.fillRect(x, 0, 2, 512);
+  }
+  for (let i = 0; i < 45; i++) {
+    const px = rng() * 512, py = rng() * 512, w = 8 + rng() * 34, h = 4 + rng() * 14;
+    g.fillStyle = rng() > .5 ? 'rgba(20,26,30,.24)' : 'rgba(210,226,236,.12)';
+    g.fillRect(px, py, w, h);
+    gr.fillStyle = 'rgba(180,180,180,.35)';
+    gr.fillRect(px, py, w, h);
+  }
+  const bg = g.createLinearGradient(0, 420, 0, 512);
+  bg.addColorStop(0, 'rgba(15,18,22,0)'); bg.addColorStop(1, 'rgba(12,15,18,.52)');
+  g.fillStyle = bg; g.fillRect(0, 420, 512, 92);
+  return {
+    map: makeTex(c, true, 1, 1),
+    bumpMap: makeTex(b, false, 1, 1),
+    roughnessMap: makeTex(r, false, 1, 1),
+  };
+}
+
+function makeFrostViewportTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, '#102836'); bg.addColorStop(.5, '#1d4d66'); bg.addColorStop(1, '#123040');
+  g.fillStyle = bg; g.fillRect(0, 0, 128, 256);
+  g.fillStyle = 'rgba(8,18,24,.72)';
+  for (const sy of [64, 128, 192]) {
+    g.fillRect(8, sy, 112, 6);
+    for (let x = 18; x < 105; x += 22) g.fillRect(x, sy - 22, 12, 22);
+  }
+  const rg = g.createRadialGradient(64, 128, 18, 64, 128, 115);
+  rg.addColorStop(0, 'rgba(190,235,250,.08)');
+  rg.addColorStop(.68, 'rgba(185,232,248,.34)');
+  rg.addColorStop(1, 'rgba(220,245,255,.78)');
+  g.fillStyle = rg; g.fillRect(0, 0, 128, 256);
+  g.fillStyle = 'rgba(255,255,255,.16)';
+  g.beginPath(); g.moveTo(14, 0); g.lineTo(42, 0); g.lineTo(0, 96); g.lineTo(0, 56); g.closePath(); g.fill();
+  return makeTex(c, true, 1, 1);
+}
+
+function makePuddleTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const rg = g.createRadialGradient(128, 128, 16, 128, 128, 118);
+  rg.addColorStop(0, 'rgba(10,18,24,.74)');
+  rg.addColorStop(.62, 'rgba(8,14,18,.58)');
+  rg.addColorStop(.82, 'rgba(5,9,12,.38)');
+  rg.addColorStop(1, 'rgba(5,9,12,0)');
+  g.fillStyle = rg;
+  g.beginPath();
+  for (let i = 0; i <= 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    const rad = 104 + Math.sin(a * 3) * 10 + Math.cos(a * 5 + 1.2) * 7;
+    const px = 128 + Math.cos(a) * rad, py = 128 + Math.sin(a) * rad * .86;
+    i === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
+  }
+  g.closePath(); g.fill();
+  const rf = g.createLinearGradient(72, 92, 184, 152);
+  rf.addColorStop(0, 'rgba(150,205,230,0)');
+  rf.addColorStop(.45, 'rgba(150,205,230,.15)');
+  rf.addColorStop(.55, 'rgba(255,215,150,.11)');
+  rf.addColorStop(1, 'rgba(150,205,230,0)');
+  g.fillStyle = rf;
+  g.beginPath(); g.ellipse(126, 122, 62, 18, -.28, 0, Math.PI * 2); g.fill();
+  return makeTex(c, true, 1, 1);
+}
+
+function makeHatchSkyTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, '#5f87a8');
+  bg.addColorStop(.42, '#9ab8cc');
+  bg.addColorStop(.76, '#e2d7bd');
+  bg.addColorStop(.93, '#f0d8a2');
+  bg.addColorStop(1, '#4a5156');
+  g.fillStyle = bg; g.fillRect(0, 0, 256, 256);
+  const sg = g.createRadialGradient(162, 172, 8, 162, 172, 110);
+  sg.addColorStop(0, 'rgba(255,244,205,.72)');
+  sg.addColorStop(.5, 'rgba(255,228,165,.26)');
+  sg.addColorStop(1, 'rgba(255,228,165,0)');
+  g.fillStyle = sg; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = 'rgba(245,248,252,.18)';
+  g.beginPath(); g.ellipse(78, 72, 64, 16, -.08, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(185, 56, 52, 12, .06, 0, Math.PI * 2); g.fill();
+  return makeTex(c, true, 1, 1);
+}
+
+function makeSunbeamTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const vg = g.createLinearGradient(0, 0, 0, 256);
+  vg.addColorStop(0, 'rgba(255,232,175,.52)');
+  vg.addColorStop(.45, 'rgba(255,224,160,.22)');
+  vg.addColorStop(1, 'rgba(255,220,150,0)');
+  g.fillStyle = vg; g.fillRect(0, 0, 256, 256);
+  g.globalCompositeOperation = 'destination-in';
+  const hg = g.createLinearGradient(0, 0, 256, 0);
+  hg.addColorStop(0, 'rgba(0,0,0,0)');
+  hg.addColorStop(.25, 'rgba(0,0,0,1)');
+  hg.addColorStop(.75, 'rgba(0,0,0,1)');
+  hg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = hg; g.fillRect(0, 0, 256, 256);
+  return makeTex(c, true, 1, 1);
+}
+
+function makeWaterStreakTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  const rng = mulberry32(319);
+  for (let i = 0; i < 28; i++) {
+    const x = 18 + rng() * 92;
+    const y0 = rng() * 110;
+    const h = 48 + rng() * 130;
+    const lg = g.createLinearGradient(x, y0, x, y0 + h);
+    lg.addColorStop(0, 'rgba(170,235,255,0)');
+    lg.addColorStop(.3, 'rgba(185,240,255,.55)');
+    lg.addColorStop(.75, 'rgba(150,225,250,.32)');
+    lg.addColorStop(1, 'rgba(150,225,250,0)');
+    g.fillStyle = lg;
+    g.fillRect(x, y0, 1.5 + rng() * 1.5, h);
+  }
+  return makeTex(c, true, 1, 1);
+}
+
+function makeEyewashSignTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 192;
+  const g = c.getContext('2d');
+  g.fillStyle = '#156a3e'; g.fillRect(0, 0, 256, 192);
+  g.strokeStyle = '#e4f0e8'; g.lineWidth = 8; g.strokeRect(8, 8, 240, 176);
+  g.fillStyle = '#e4f0e8';
+  g.fillRect(46, 36, 18, 56); g.fillRect(27, 55, 56, 18);
+  g.strokeStyle = '#e4f0e8'; g.lineWidth = 5;
+  g.beginPath(); g.ellipse(168, 64, 42, 20, 0, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#e4f0e8'; g.beginPath(); g.arc(168, 64, 9, 0, Math.PI * 2); g.fill();
+  g.font = 'bold 30px system-ui'; g.textAlign = 'center'; g.fillStyle = '#eef6f0';
+  g.fillText('EYEWASH', 128, 146);
+  g.font = 'bold 14px monospace'; g.fillStyle = '#b4dfc4';
+  g.fillText('EMERGENCY FLUSH', 128, 168);
+  return makeTex(c, true, 1, 1);
+}
+
+function makeCabinetGlassTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(130,200,220,.08)'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = 'rgba(220,245,255,.16)';
+  g.beginPath(); g.moveTo(28, 0); g.lineTo(74, 0); g.lineTo(0, 118); g.lineTo(0, 68); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(220,245,255,.09)';
+  g.beginPath(); g.moveTo(148, 0); g.lineTo(174, 0); g.lineTo(42, 256); g.lineTo(16, 256); g.closePath(); g.fill();
+  const bg = g.createLinearGradient(0, 210, 0, 256);
+  bg.addColorStop(0, 'rgba(15,25,30,0)'); bg.addColorStop(1, 'rgba(15,25,30,.22)');
+  g.fillStyle = bg; g.fillRect(0, 210, 256, 46);
+  return makeTex(c, true, 1, 1);
+}
+
+function makePipeLabelTex(code = 'V-01', name = 'COOLANT') {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#14191d'; g.fillRect(0, 0, 256, 96);
+  g.strokeStyle = '#6e7c85'; g.lineWidth = 4; g.strokeRect(4, 4, 248, 88);
+  g.fillStyle = '#d4dee4'; g.font = 'bold 28px monospace'; g.textAlign = 'center';
+  g.fillText(code, 128, 42);
+  g.fillStyle = '#9aaab4'; g.font = 'bold 18px monospace';
+  g.fillText(name, 128, 74);
+  return makeTex(c, true, 1, 1);
+}
+
 // ---------- simple WebAudio lab sound effects ----------
 let _ac = null;
 function ac() { if (!_ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) _ac = new C(); } if (_ac && _ac.state === 'suspended') _ac.resume().catch(() => {}); return _ac; }
@@ -691,50 +953,80 @@ export function createLab(ctx) {
   const mistMap = makeMistTex();
   const tempMap80 = makeTempReadoutTex('-80°C', '#5ce8ff');
   const tempMap196 = makeTempReadoutTex('-196°C', '#4ef0b8');
+  const blastSet = makeBlastDoorSet();
+  const diamondTex = makeDiamondPlateTex();
+  const enamel0 = makeEnamelSet('#46525c', 701);
+  const enamel1 = makeEnamelSet('#384654', 709);
+  const enamel2 = makeEnamelSet('#545a5c', 719);
+  const frostViewMap = makeFrostViewportTex();
+  const puddleMap = makePuddleTex();
+  const hatchSkyMap = makeHatchSkyTex();
+  const sunbeamMap = makeSunbeamTex();
+  const waterStreakMap = makeWaterStreakTex();
+  const eyewashSignMap = makeEyewashSignTex();
+  const cabGlassMap = makeCabinetGlassTex();
+  const pipeLabels = [
+    makePipeLabelTex('V-01', 'COOLANT'),
+    makePipeLabelTex('V-02', 'DECON H2O'),
+    makePipeLabelTex('V-03', 'CRYO N2'),
+    makePipeLabelTex('V-04', 'AIR RETURN'),
+  ];
 
   const MAT = {
     wall: new THREE.MeshStandardMaterial({ map: wallSet.map, bumpMap: wallSet.bumpMap, bumpScale: .045, roughnessMap: wallSet.roughnessMap, roughness: .72, metalness: .68 }),
     hubWall: new THREE.MeshStandardMaterial({ map: hubWallSet.map, bumpMap: hubWallSet.bumpMap, bumpScale: .05, roughnessMap: hubWallSet.roughnessMap, roughness: .88, metalness: .16 }),
-    floor: new THREE.MeshStandardMaterial({ map: grateSet.map, bumpMap: grateSet.bumpMap, bumpScale: .048, roughnessMap: grateSet.roughnessMap, roughness: .88, metalness: .44 }),
-    hubFloor: new THREE.MeshStandardMaterial({ map: hubFloorSet.map, bumpMap: hubFloorSet.bumpMap, bumpScale: .028, roughnessMap: hubFloorSet.roughnessMap, roughness: .82, metalness: .14 }),
+    floor: new THREE.MeshStandardMaterial({ map: grateSet.map, bumpMap: grateSet.bumpMap, bumpScale: .052, roughnessMap: grateSet.roughnessMap, roughness: .94, metalness: .36 }),
+    hubFloor: new THREE.MeshStandardMaterial({ map: hubFloorSet.map, color: 0xbac4cc, bumpMap: hubFloorSet.bumpMap, bumpScale: .032, roughnessMap: hubFloorSet.roughnessMap, roughness: .92, metalness: .08 }),
     ceil: new THREE.MeshStandardMaterial({ map: ceilTex, roughness: .92, metalness: .18 }),
-    steel: new THREE.MeshStandardMaterial({ color: 0x3b444c, roughness: .42, metalness: .82 }),
-    steelDark: new THREE.MeshStandardMaterial({ color: 0x161c22, roughness: .48, metalness: .84 }),
-    steelRust: new THREE.MeshStandardMaterial({ color: 0x4b382c, roughness: .68, metalness: .55 }),
-    galvanized: new THREE.MeshStandardMaterial({ color: 0x626e78, roughness: .36, metalness: .86 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0x3b444c, roughness: .46, metalness: .78 }),
+    steelDark: new THREE.MeshStandardMaterial({ color: 0x161c22, roughness: .52, metalness: .82 }),
+    steelRust: new THREE.MeshStandardMaterial({ color: 0x4b382c, roughness: .72, metalness: .48 }),
+    blastArmor: new THREE.MeshStandardMaterial({ map: blastSet.map, bumpMap: blastSet.bumpMap, bumpScale: .055, roughnessMap: blastSet.roughnessMap, roughness: .82, metalness: .62 }),
+    blastRecess: new THREE.MeshStandardMaterial({ map: blastSet.map, color: 0x6c747a, bumpMap: blastSet.bumpMap, bumpScale: .04, roughness: .84, metalness: .64 }),
+    diamondPlate: new THREE.MeshStandardMaterial({ map: diamondTex, roughness: .58, metalness: .68 }),
+    galvanized: new THREE.MeshStandardMaterial({ color: 0x5c6872, roughness: .42, metalness: .82 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xaab6c0, roughness: .18, metalness: .94 }),
-    hazard: new THREE.MeshStandardMaterial({ map: hazardTex, roughness: .62, metalness: .22 }),
-    wetPuddle: new THREE.MeshStandardMaterial({ color: 0x0c1c26, roughness: .06, metalness: .92, transparent: true, opacity: .48 }),
+    hazard: new THREE.MeshStandardMaterial({ map: hazardTex, roughness: .68, metalness: .18 }),
+    wetPuddle: new THREE.MeshStandardMaterial({ map: puddleMap, color: 0x3a4852, roughness: .10, metalness: .22, transparent: true, opacity: .92, depthWrite: false }),
     steam: new THREE.MeshStandardMaterial({ color: 0x9ab8ca, transparent: true, opacity: .09, depthWrite: false }),
     amberLight: new THREE.MeshStandardMaterial({ color: 0xffc060, emissive: 0xff8c1a, emissiveIntensity: 2.2 }),
     redBlink: new THREE.MeshStandardMaterial({ color: 0xff3a3a, emissive: 0xff1e1e, emissiveIntensity: 2.4 }),
     cyanGlow: new THREE.MeshStandardMaterial({ color: 0x4ef0e8, emissive: 0x1ec8cc, emissiveIntensity: 1.8 }),
     emeraldGlow: new THREE.MeshStandardMaterial({ color: 0x40f0a0, emissive: 0x1cd47c, emissiveIntensity: 1.6 }),
-    freezerBody: new THREE.MeshStandardMaterial({ color: 0x48545e, roughness: .38, metalness: .76 }),
-    freezerDoor: new THREE.MeshStandardMaterial({ color: 0x5c6a74, roughness: .34, metalness: .72 }),
-    freezerFrost: new THREE.MeshStandardMaterial({ color: 0x8ad8f0, emissive: 0x38a8d8, emissiveIntensity: .65, roughness: .22, transparent: true, opacity: .78 }),
-    benchTop: new THREE.MeshStandardMaterial({ color: 0x2c343c, roughness: .34, metalness: .32 }),
-    benchBody: new THREE.MeshStandardMaterial({ color: 0x3a434b, roughness: .52, metalness: .55 }),
-    cabFrame: new THREE.MeshStandardMaterial({ color: 0x2e373f, roughness: .46, metalness: .68 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x8ce8ff, roughness: .08, metalness: .15, transparent: true, opacity: .28 }),
-    cabGlow: new THREE.MeshStandardMaterial({ color: 0x36c8c4, emissive: 0x1ca8a8, emissiveIntensity: .95 }),
-    lightStrip: new THREE.MeshStandardMaterial({ color: 0xe6f8ff, emissive: 0xc8eeff, emissiveIntensity: 1.85 }),
-    pipe: new THREE.MeshStandardMaterial({ color: 0x283036, roughness: .44, metalness: .84 }),
-    pipeRust: new THREE.MeshStandardMaterial({ color: 0x5b3b2a, roughness: .62, metalness: .58 }),
-    valveRed: new THREE.MeshStandardMaterial({ color: 0x8e261e, roughness: .44, metalness: .62 }),
-    valveBrass: new THREE.MeshStandardMaterial({ color: 0x886c36, roughness: .38, metalness: .78 }),
-    microBody: new THREE.MeshStandardMaterial({ color: 0xc8d0d4, roughness: .34, metalness: .28 }),
-    microDark: new THREE.MeshStandardMaterial({ color: 0x161b20, roughness: .42, metalness: .68 }),
-    tray: new THREE.MeshStandardMaterial({ color: 0x626c74, roughness: .38, metalness: .62 }),
-    petri: new THREE.MeshStandardMaterial({ color: 0xc8f0ff, roughness: .12, transparent: true, opacity: .5 }),
-    warmGlow: new THREE.MeshStandardMaterial({ color: 0xffdf9a, emissive: 0xffc65a, emissiveIntensity: 1.85 }),
-    sporeJar: new THREE.MeshStandardMaterial({ color: 0x34f09e, emissive: 0x18d87e, emissiveIntensity: 1.55, roughness: .15, metalness: .06, transparent: true, opacity: .9 }),
-    sporeAmber: new THREE.MeshStandardMaterial({ color: 0xf8b438, emissive: 0xe68418, emissiveIntensity: 1.45, roughness: .15, metalness: .06, transparent: true, opacity: .9 }),
+    rubberGasket: new THREE.MeshStandardMaterial({ color: 0x0c1014, roughness: .9, metalness: .06 }),
+    freezerBody: new THREE.MeshStandardMaterial({ map: enamel0.map, bumpMap: enamel0.bumpMap, bumpScale: .02, roughnessMap: enamel0.roughnessMap, roughness: .55, metalness: .52 }),
+    freezerBody1: new THREE.MeshStandardMaterial({ map: enamel1.map, bumpMap: enamel1.bumpMap, bumpScale: .02, roughnessMap: enamel1.roughnessMap, roughness: .52, metalness: .58 }),
+    freezerBody2: new THREE.MeshStandardMaterial({ map: enamel2.map, bumpMap: enamel2.bumpMap, bumpScale: .022, roughnessMap: enamel2.roughnessMap, roughness: .60, metalness: .44 }),
+    freezerDoor: new THREE.MeshStandardMaterial({ map: enamel0.map, color: 0xd4dde2, bumpMap: enamel0.bumpMap, bumpScale: .018, roughnessMap: enamel0.roughnessMap, roughness: .48, metalness: .56 }),
+    freezerFrost: new THREE.MeshStandardMaterial({ color: 0xaadcf0, emissive: 0x2c7ea8, emissiveIntensity: .28, roughness: .48, transparent: true, opacity: .72 }),
+    frostView: new THREE.MeshStandardMaterial({ map: frostViewMap, emissive: 0x1d5e7a, emissiveIntensity: .55, roughness: .24, metalness: .1 }),
+    benchTop: new THREE.MeshStandardMaterial({ color: 0x2a323a, roughness: .38, metalness: .28 }),
+    benchBody: new THREE.MeshStandardMaterial({ color: 0x363f47, roughness: .56, metalness: .50 }),
+    cabFrame: new THREE.MeshStandardMaterial({ color: 0x283038, roughness: .50, metalness: .64 }),
+    cabInterior: new THREE.MeshStandardMaterial({ color: 0x11171c, roughness: .88, metalness: .22 }),
+    cabLed: new THREE.MeshStandardMaterial({ color: 0x1e8c92, emissive: 0x127880, emissiveIntensity: .85 }),
+    cabGlass: new THREE.MeshStandardMaterial({ map: cabGlassMap, color: 0xcceeff, roughness: .08, metalness: .14, transparent: true, opacity: .65, depthWrite: false }),
+    glass: new THREE.MeshStandardMaterial({ color: 0xd8f0f8, roughness: .08, metalness: .12, transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide }),
+    cabGlow: new THREE.MeshStandardMaterial({ color: 0x229898, emissive: 0x14787c, emissiveIntensity: .55 }),
+    lightStrip: new THREE.MeshStandardMaterial({ color: 0xe6f8ff, emissive: 0xc8eeff, emissiveIntensity: 1.65 }),
+    pipe: new THREE.MeshStandardMaterial({ color: 0x262e34, roughness: .48, metalness: .80 }),
+    pipeRust: new THREE.MeshStandardMaterial({ color: 0x563826, roughness: .68, metalness: .52 }),
+    valveRed: new THREE.MeshStandardMaterial({ color: 0x6e241c, roughness: .62, metalness: .44 }),
+    valveOxide: new THREE.MeshStandardMaterial({ color: 0x3f464c, roughness: .72, metalness: .62 }),
+    valveBrass: new THREE.MeshStandardMaterial({ color: 0x6d582e, roughness: .54, metalness: .66 }),
+    microBody: new THREE.MeshStandardMaterial({ color: 0xc0c8cc, roughness: .38, metalness: .24 }),
+    microDark: new THREE.MeshStandardMaterial({ color: 0x161b20, roughness: .46, metalness: .66 }),
+    tray: new THREE.MeshStandardMaterial({ color: 0x58626a, roughness: .42, metalness: .58 }),
+    petri: new THREE.MeshStandardMaterial({ color: 0xc8e8f4, roughness: .10, transparent: true, opacity: .34, depthWrite: false }),
+    warmGlow: new THREE.MeshBasicMaterial({ map: hatchSkyMap }),
+    sporeJar: new THREE.MeshStandardMaterial({ color: 0x2c8c6c, emissive: 0x147856, emissiveIntensity: .36, roughness: .16, metalness: .04, transparent: true, opacity: .86 }),
+    sporeAmber: new THREE.MeshStandardMaterial({ color: 0x9c7228, emissive: 0x7c4e12, emissiveIntensity: .32, roughness: .16, metalness: .04, transparent: true, opacity: .86 }),
+    meniscus: new THREE.MeshStandardMaterial({ color: 0xc8f4ea, emissive: 0x4aa896, emissiveIntensity: .22, roughness: .08, metalness: .1, transparent: true, opacity: .68 }),
     contactShadow: new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, opacity: .62, depthWrite: false }),
   };
 
-  const LIQ_COLORS = [0x9d4edd, 0x22d3ee, 0x38d97c, 0xffd43b, 0xff7b42, 0x4dabf7];
-  const LIQ_MATS = LIQ_COLORS.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .62, roughness: .18, metalness: .05 }));
+  const LIQ_COLORS = [0x3d6e82, 0x2e7a6a, 0x625480, 0x8a7234, 0x824c38, 0x3a5b82];
+  const LIQ_MATS = LIQ_COLORS.map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .14, roughness: .14, metalness: .04, transparent: true, opacity: .86 }));
 
   function bx(w, h, d, m, x, y, z, parent = root) {
     const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -754,6 +1046,8 @@ export function createLab(ctx) {
   const blinkLights = [];
   const floorArrows = [];
   const steamPuffs = [];
+  const waterStreaks = [];
+  let vaultBSpecimen = null;
   let vaultAOpen = false, vaultBOpen = false, vaultCOpen = false;
   let vaultADoor = null, vaultBDoor = null, vaultCDoor = null;
   let nearVault = null;
@@ -761,6 +1055,18 @@ export function createLab(ctx) {
   let jarScanDone = false;
   let vaultFindPlayed = false;
   let deconPlayed = false;
+  let lastPlaceName = '';
+  let placeToastTimer = null;
+  function showPlaceToast(name) {
+    const pl = $('#place');
+    if (!pl || !name) return;
+    if (name === lastPlaceName) return;
+    lastPlaceName = name;
+    pl.textContent = name;
+    pl.classList.add('on');
+    clearTimeout(placeToastTimer);
+    placeToastTimer = setTimeout(() => { pl.classList.remove('on'); }, 2500);
+  }
 
   function addRoomBox(x0, x1, z0, z1, floorMat = MAT.floor) {
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -792,60 +1098,85 @@ export function createLab(ctx) {
     }
   }
 
-  // 3D spoked cast-iron valve handwheel (Sonnenberg / unsplash-pipes style)
-  function makeValveWheel(radius = .28, mat = MAT.valveRed) {
+  // Weathered 3D spoked cast-iron valve handwheel + bonnet & hex-bolt flange (unsplash-pipes.jpg!)
+  function makeValveWheel(radius = .28, mat = MAT.valveOxide, withBonnet = true) {
     const g = new THREE.Group();
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * .13, 8, 18), mat);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * .14, 8, 18), mat);
     g.add(rim);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * .24, radius * .26, .12, 10), MAT.steelDark);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * .24, radius * .28, .12, 10), MAT.steelDark);
     hub.rotation.x = Math.PI / 2; g.add(hub);
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(radius * .14, radius * .14, .06, 6), MAT.steelRust);
+    nut.rotation.x = Math.PI / 2; nut.position.z = .07; g.add(nut);
     for (let i = 0; i < 4; i++) {
       const sp = new THREE.Mesh(new THREE.CylinderGeometry(radius * .075, radius * .075, radius * 1.9, 6), mat);
-      sp.rotation.z = i * Math.PI / 2; g.add(sp);
+      sp.rotation.z = i * Math.PI / 2 + .25; g.add(sp);
     }
-    // Bolted stem flange behind wheel
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(radius * .16, radius * .2, .22, 8), MAT.steelRust);
-    stem.rotation.x = Math.PI / 2; stem.position.z = -.12; g.add(stem);
+    if (withBonnet) {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(radius * .11, radius * .11, .16, 8), MAT.galvanized);
+      stem.rotation.x = Math.PI / 2; stem.position.z = -.08; g.add(stem);
+      const gland = new THREE.Mesh(new THREE.CylinderGeometry(radius * .2, radius * .2, .08, 6), MAT.valveBrass);
+      gland.rotation.x = Math.PI / 2; gland.position.z = -.14; g.add(gland);
+      const bonnet = new THREE.Mesh(new THREE.CylinderGeometry(radius * .22, radius * .36, .18, 10), MAT.steelRust);
+      bonnet.rotation.x = Math.PI / 2; bonnet.position.z = -.24; g.add(bonnet);
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(radius * .46, radius * .46, .06, 8), MAT.steelDark);
+      flange.rotation.x = Math.PI / 2; flange.position.z = -.34; g.add(flange);
+      for (let b = 0; b < 6; b++) {
+        const ba = (b / 6) * Math.PI * 2;
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .08, 6), MAT.galvanized);
+        bolt.rotation.x = Math.PI / 2;
+        bolt.position.set(Math.cos(ba) * radius * .36, Math.sin(ba) * radius * .36, -.33);
+        g.add(bolt);
+      }
+    }
     return g;
   }
 
-  // Dense industrial pipe manifold + vertical risers + valve row along a wall (side: +1 faces +X, -1 faces -X)
+  // Dense industrial pipe manifold + vertical risers + weathered valve row + unistrut & banded HVAC (unsplash-pipes.jpg)
   function addCorridorPipeBank(wx, side, z0, z1, withValves = true) {
     const len = z1 - z0, cz = (z0 + z1) / 2;
-    const ox = wx + side * .28;
-    // Main horizontal manifold + lower secondary pipe
-    cyl(.13, .13, len, 10, MAT.pipe, ox, 1.18, cz, Math.PI / 2, 0, 0);
-    cyl(.065, .065, len, 8, MAT.pipeRust, ox - side * .04, .58, cz, Math.PI / 2, 0, 0);
-    // Riveted nameplate rail above valves
-    bx(.06, .18, len, MAT.galvanized, wx + side * .12, 2.05, cz);
-    // Overhead galvanized HVAC duct + hanger straps
-    cyl(.2, .2, len, 12, MAT.galvanized, ox + side * .12, ROOM_H - .46, cz, Math.PI / 2, 0, 0);
-    // Cable tray & bundle
+    const ox = wx + side * .30;
+    cyl(.135, .135, len, 12, MAT.pipe, ox, 1.18, cz, Math.PI / 2, 0, 0);
+    cyl(.065, .065, len, 8, MAT.pipeRust, ox - side * .05, .56, cz, Math.PI / 2, 0, 0);
+    // Unistrut C-channel rail above valves
+    bx(.06, .18, len, MAT.galvanized, wx + side * .12, 2.08, cz);
+    bx(.08, .03, len, MAT.steelDark, wx + side * .14, 2.17, cz);
+    bx(.08, .03, len, MAT.steelDark, wx + side * .14, 1.99, cz);
+    // Banded overhead galvanized HVAC duct + cable tray
+    cyl(.21, .21, len, 14, MAT.galvanized, ox + side * .14, ROOM_H - .46, cz, Math.PI / 2, 0, 0);
     bx(.18, .05, len, MAT.steelDark, ox + side * .06, ROOM_H - .92, cz);
     cyl(.035, .035, len, 6, MAT.steelDark, ox + side * .04, ROOM_H - .87, cz, Math.PI / 2, 0, 0);
 
-    const step = 1.65;
+    const step = 1.55;
     let idx = 0;
-    for (let z = z0 + .9; z <= z1 - .7; z += step) {
-      // Bolted pipe flange collar
-      cyl(.17, .17, .08, 10, MAT.steelRust, ox, 1.18, z, Math.PI / 2, 0, 0);
-      // Duct band & ceiling hanger
-      cyl(.22, .22, .07, 12, MAT.steelDark, ox + side * .12, ROOM_H - .46, z, Math.PI / 2, 0, 0);
-      bx(.04, .35, .06, MAT.steel, ox + side * .12, ROOM_H - .18, z);
-      // Vertical riser pipe branching upward
-      cyl(.075, .075, ROOM_H - 1.55, 8, idx % 2 ? MAT.pipe : MAT.pipeRust, ox - side * .04, 1.18 + (ROOM_H - 1.55) / 2, z);
-      // Spoked valve wheel protruding into corridor
+    const valveMats = [MAT.valveOxide, MAT.valveRed, MAT.valveBrass];
+    for (let z = z0 + .85; z <= z1 - .65; z += step) {
+      // Bolted hex-bolt pipe flange collar on main manifold
+      cyl(.185, .185, .09, 10, MAT.steelRust, ox, 1.18, z, Math.PI / 2, 0, 0);
+      for (let hb = 0; hb < 6; hb++) {
+        const ha = (hb / 6) * Math.PI * 2;
+        cyl(.018, .018, .12, 6, MAT.galvanized, ox + Math.cos(ha) * .155, 1.18 + Math.sin(ha) * .155, z, Math.PI / 2, 0, 0);
+      }
+      // HVAC duct seam band + twin threaded ceiling hanger rods & U-clamp
+      cyl(.232, .232, .06, 14, MAT.steelDark, ox + side * .14, ROOM_H - .46, z, Math.PI / 2, 0, 0);
+      cyl(.014, .014, .44, 6, MAT.galvanized, ox + side * .14 - .16, ROOM_H - .22, z);
+      cyl(.014, .014, .44, 6, MAT.galvanized, ox + side * .14 + .16, ROOM_H - .22, z);
+      bx(.36, .035, .05, MAT.steel, ox + side * .14, ROOM_H - .03, z);
+      // Vertical riser pipe branching upward with wall unistrut clamp
+      cyl(.078, .078, ROOM_H - 1.55, 8, idx % 2 ? MAT.pipe : MAT.pipeRust, ox - side * .04, 1.18 + (ROOM_H - 1.55) / 2, z);
+      bx(.18, .07, .18, MAT.steelDark, ox - side * .04, 2.08, z);
       if (withValves) {
-        const vw = makeValveWheel(idx % 3 === 0 ? .27 : .22, idx % 3 === 0 ? MAT.valveRed : (idx % 3 === 1 ? MAT.galvanized : MAT.valveBrass));
-        vw.position.set(ox + side * .22, 1.52, z);
+        const vw = makeValveWheel(idx % 3 === 0 ? .27 : .22, valveMats[idx % 3], true);
+        vw.position.set(ox + side * .28, 1.52, z);
         vw.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
         root.add(vw);
       }
-      // Small dark plaque on nameplate rail
-      bx(.03, .13, .28, MAT.steelDark, wx + side * .15, 2.05, z);
+      const lbl = new THREE.Mesh(new THREE.PlaneGeometry(.34, .13), new THREE.MeshBasicMaterial({ map: pipeLabels[idx % pipeLabels.length] }));
+      lbl.position.set(wx + side * .165, 2.08, z + .38);
+      lbl.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+      root.add(lbl);
       if (idx % 2 === 1) {
         const gm = new THREE.Mesh(new THREE.CircleGeometry(.14, 14), new THREE.MeshBasicMaterial({ map: gaugeMap }));
-        gm.position.set(wx + side * .16, 2.52, z);
+        gm.position.set(wx + side * .17, 2.55, z);
         gm.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
         root.add(gm);
       }
@@ -881,12 +1212,11 @@ export function createLab(ctx) {
     }
   }
 
-  // Subtle organic dark wet puddle (not a bright blue disc!)
-  function addWetPuddle(x, z, sx = 1.4, sz = .75) {
-    const p = new THREE.Mesh(new THREE.CircleGeometry(1, 20), MAT.wetPuddle);
-    p.rotation.x = -Math.PI / 2; p.position.set(x, .018, z); p.scale.set(sx, sz, 1); root.add(p);
-    const p2 = new THREE.Mesh(new THREE.CircleGeometry(1, 16), MAT.wetPuddle);
-    p2.rotation.x = -Math.PI / 2; p2.position.set(x + sx * .35, .019, z + sz * .25); p2.scale.set(sx * .55, sz * .5, 1); root.add(p2);
+  // Organic dark-edged wet concrete puddle with baked reflection strip (ONLY for solid concrete floors!)
+  function addWetPuddle(x, z, sx = 1.4, sz = .85) {
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(sx * 2.1, sz * 2.1), MAT.wetPuddle);
+    p.rotation.x = -Math.PI / 2; p.rotation.z = (x * .7 + z * .3) % Math.PI;
+    p.position.set(x, .016, z); root.add(p);
   }
   function addFloorArrow(x, z, rotY, col = 0x4ef0a8) {
     const g = new THREE.Group(); g.position.set(x, .028, z); g.rotation.y = rotY; root.add(g);
@@ -907,47 +1237,74 @@ export function createLab(ctx) {
     return ring;
   }
 
-  // Detailed industrial Cryo-Freezer (no more blank white cubes!)
-  function makeCryoFreezer(x, z, rotY = 0, tempMap = tempMap80) {
+  // Detailed industrial Cryo-Freezer with brushed enamel, rubber gaskets, frosted viewport, condenser grilles & variants
+  function makeCryoFreezer(x, z, rotY = 0, tempMap = tempMap80, variant = 0) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; root.add(g);
-    // Dark steel plinth base + main insulated cabinet
-    bx(1.88, .18, 1.04, MAT.steelDark, 0, .09, 0, g);
-    bx(1.84, 2.38, .98, MAT.freezerBody, 0, 1.37, 0, g);
-    // Top compressor hood with louvered vent slats
-    bx(1.86, .34, 1.0, MAT.steelDark, 0, 2.72, 0, g);
-    for (let i = 0; i < 4; i++) {
-      bx(1.52, .035, .06, MAT.galvanized, 0, 2.61 + i * .065, .51, g);
+    const bodyMat = variant === 1 ? MAT.freezerBody1 : (variant === 2 ? MAT.freezerBody2 : MAT.freezerBody);
+    const hExtra = variant === 1 ? .14 : 0;
+    bx(1.90, .28, 1.06, MAT.steelDark, 0, .14, 0, g);
+    for (let i = 0; i < 3; i++) bx(1.56, .025, .04, MAT.steel, 0, .09 + i * .06, .53, g);
+    bx(1.86, 2.28 + hExtra, 1.0, bodyMat, 0, 1.42 + hExtra / 2, 0, g);
+    bx(1.78, 2.06 + hExtra, .06, MAT.rubberGasket, 0, 1.44 + hExtra / 2, .50, g);
+    const hoodY = 2.74 + hExtra;
+    bx(1.88, .36, 1.02, MAT.steelDark, 0, hoodY, 0, g);
+    bx(1.62, .26, .04, MAT.rubberGasket, 0, hoodY, .50, g);
+    for (let i = 0; i < 5; i++) {
+      bx(1.54, .028, .05, MAT.galvanized, 0, hoodY - .10 + i * .05, .52, g);
     }
-    // Insulated cryo pipe rising from compressor into ceiling
-    cyl(.065, .065, ROOM_H - 2.9, 8, MAT.galvanized, -.45, 2.9 + (ROOM_H - 2.9) / 2, -.15, 0, 0, 0, g);
-    cyl(.045, .045, ROOM_H - 2.9, 8, MAT.pipeRust, .45, 2.9 + (ROOM_H - 2.9) / 2, -.15, 0, 0, 0, g);
-    // Twin split insulated doors with recessed dark gasket seam
-    bx(.86, 2.18, .09, MAT.freezerDoor, -.45, 1.38, .51, g);
-    bx(.86, 2.18, .09, MAT.freezerDoor,  .45, 1.38, .51, g);
-    bx(.05, 2.22, .11, MAT.steelDark, 0, 1.38, .52, g); // vertical center seal
-    // Horizontal frost rim & kickplate at bottom
-    bx(1.76, .16, .06, MAT.steelDark, 0, .26, .54, g);
-    bx(1.72, .06, .04, MAT.freezerFrost, 0, .37, .55, g);
-    // Heavy chrome vertical latch handles
+    const pipeTop = hoodY + .18;
+    const pipeH = ROOM_H - pipeTop;
+    cyl(.068, .068, pipeH, 10, MAT.galvanized, -.48, pipeTop + pipeH / 2, -.16, 0, 0, 0, g);
+    cyl(.048, .048, pipeH, 8, MAT.pipeRust, .48, pipeTop + pipeH / 2, -.16, 0, 0, 0, g);
+    for (const py of [pipeTop + .35, pipeTop + 1.05]) {
+      cyl(.085, .085, .05, 10, MAT.steelDark, -.48, py, -.16, 0, 0, 0, g);
+      cyl(.065, .065, .05, 8, MAT.steelDark, .48, py, -.16, 0, 0, 0, g);
+    }
+    cyl(.055, .055, .42, 8, MAT.galvanized, -.48, pipeTop + .55, -.36, Math.PI / 2, 0, 0, g);
+
+    const doorH = 1.98 + hExtra;
+    const doorY = 1.44 + hExtra / 2;
+    bx(.84, doorH, .08, bodyMat, -.45, doorY, .52, g);
+    bx(.84, doorH, .08, bodyMat,  .45, doorY, .52, g);
+    bx(.05, doorH + .04, .10, MAT.rubberGasket, 0, doorY, .525, g);
+    bx(.78, .05, .025, MAT.freezerFrost, -.45, .48, .565, g);
+    bx(.64, .04, .025, MAT.freezerFrost,  .42, .48, .565, g);
+    if (variant === 1) {
+      bx(.04, .85, .025, MAT.freezerFrost, 0, 1.05, .575, g);
+    }
     for (const hx of [-.12, .12]) {
-      bx(.045, .58, .09, MAT.chrome, hx, 1.38, .59, g);
-      bx(.07, .07, .08, MAT.steelDark, hx, 1.66, .56, g);
-      bx(.07, .07, .08, MAT.steelDark, hx, 1.1, .56, g);
+      bx(.08, .22, .05, MAT.steelDark, hx, doorY, .57, g);
+      bx(.038, .44, .05, MAT.chrome, hx, doorY - .06, .61, g);
+      bx(.06, .04, .06, MAT.galvanized, hx, doorY + .12, .59, g);
     }
-    // Side hinges
-    for (const hy of [.55, 1.38, 2.18]) {
-      bx(.08, .12, .08, MAT.steelDark, -.9, hy, .52, g);
-      bx(.08, .12, .08, MAT.steelDark,  .9, hy, .52, g);
+    for (const hy of [.64, doorY, doorY + doorH * .42]) {
+      bx(.10, .11, .09, MAT.steelDark, -.91, hy, .52, g);
+      bx(.10, .11, .09, MAT.steelDark,  .91, hy, .52, g);
     }
-    // Narrow frosted glass viewport slits showing cold interior glow
-    bx(.22, .95, .04, MAT.steelDark, -.52, 1.52, .56, g);
-    bx(.16, .88, .03, MAT.freezerFrost, -.52, 1.52, .575, g);
-    // Digital temperature display bezel
-    bx(.54, .28, .06, MAT.steelDark, .45, 2.08, .56, g);
+    const vpW = variant === 2 ? .32 : .24;
+    const vpH = variant === 1 ? 1.02 : .88;
+    const vpX = variant === 2 ? -.46 : -.50;
+    bx(vpW + .07, vpH + .07, .05, MAT.rubberGasket, vpX, doorY + .10, .56, g);
+    const vp = new THREE.Mesh(new THREE.PlaneGeometry(vpW, vpH), MAT.frostView);
+    vp.position.set(vpX, doorY + .10, .59); g.add(vp);
+
+    bx(.54, .28, .06, MAT.steelDark, .45, doorY + .62, .56, g);
     const disp = new THREE.Mesh(new THREE.PlaneGeometry(.46, .22), new THREE.MeshBasicMaterial({ map: tempMap }));
-    disp.position.set(.45, 2.08, .595); g.add(disp);
-    // Small hazard strip along bottom edge
-    bx(1.78, .1, .03, MAT.hazard, 0, .14, .54, g);
+    disp.position.set(.45, doorY + .62, .595); g.add(disp);
+
+    if (variant === 1) {
+      const gm = new THREE.Mesh(new THREE.CircleGeometry(.11, 12), new THREE.MeshBasicMaterial({ map: gaugeMap }));
+      gm.position.set(-.45, doorY + .72, .57); g.add(gm);
+      bx(.06, .06, .04, MAT.cyanGlow, .74, hoodY, .53, g);
+    } else if (variant === 2) {
+      bx(.32, .42, .03, MAT.steelRust, .46, doorY - .15, .57, g);
+      bx(.26, .34, .035, MAT.microBody, .46, doorY - .16, .575, g);
+      bx(.12, .04, .04, MAT.chrome, .46, doorY + .04, .585, g);
+    } else {
+      bx(.24, .12, .02, MAT.hazard, .45, doorY + .32, .565, g);
+      bx(.05, .05, .04, MAT.emeraldGlow, -.76, hoodY, .53, g);
+    }
+    bx(1.80, .09, .03, MAT.hazard, 0, .28, .54, g);
 
     const isRot = Math.abs(Math.sin(rotY)) > .5;
     addSolidBox(x, z, isRot ? 1.15 : 1.95, isRot ? 1.95 : 1.15);
@@ -955,20 +1312,34 @@ export function createLab(ctx) {
     return g;
   }
 
-  // Detailed sealed glowing specimen jar (outer glass + inner liquid + spore core + machined aluminum crimp lid)
+  // Realistic sealed specimen jar: LatheGeometry clear glass + inner liquid + meniscus + crimped aluminum cap (cold-storage.jpg)
+  const jarGlassGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.095, 0.0),
+    new THREE.Vector2(0.102, 0.025),
+    new THREE.Vector2(0.102, 0.255),
+    new THREE.Vector2(0.092, 0.295),
+    new THREE.Vector2(0.068, 0.325),
+    new THREE.Vector2(0.068, 0.365),
+    new THREE.Vector2(0.074, 0.375),
+  ], 14);
+  const jarLiqGeo = new THREE.CylinderGeometry(.088, .090, .195, 12);
+  const jarMenGeo = new THREE.CylinderGeometry(.089, .089, .008, 12);
+  const jarCapGeo = new THREE.CylinderGeometry(.078, .080, .052, 14);
+  const jarSeptumGeo = new THREE.CylinderGeometry(.044, .044, .012, 12);
+
   function addSealedJar(parent, x, y, z, amber = false, scale = 1) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(scale);
-    // Inner glowing specimen fluid
-    const liq = new THREE.Mesh(new THREE.CylinderGeometry(.078, .084, .25, 10), amber ? MAT.sporeAmber : MAT.sporeJar);
-    liq.position.y = .15; g.add(liq);
-    // Outer thick glass shell
-    const gl = new THREE.Mesh(new THREE.CylinderGeometry(.096, .102, .34, 12), MAT.glass);
-    gl.position.y = .18; g.add(gl);
-    // Rubber gasket ring + machined aluminum crimp lid
-    const seal = new THREE.Mesh(new THREE.CylinderGeometry(.098, .098, .035, 10), MAT.steelDark);
-    seal.position.y = .355; g.add(seal);
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(.104, .104, .055, 10), MAT.chrome);
-    lid.position.y = .395; g.add(lid);
+    const liq = new THREE.Mesh(jarLiqGeo, amber ? MAT.sporeAmber : MAT.sporeJar);
+    liq.position.y = .125; g.add(liq);
+    const men = new THREE.Mesh(jarMenGeo, MAT.meniscus);
+    men.position.y = .224; g.add(men);
+    const gl = new THREE.Mesh(jarGlassGeo, MAT.glass);
+    g.add(gl);
+    const cap = new THREE.Mesh(jarCapGeo, MAT.chrome);
+    cap.position.y = .395; g.add(cap);
+    const sep = new THREE.Mesh(jarSeptumGeo, MAT.rubberGasket);
+    sep.position.y = .422; g.add(sep);
     parent.add(g);
   }
 
@@ -997,53 +1368,61 @@ export function createLab(ctx) {
     return g;
   }
 
-  // Thick heavy sliding vault door with fixed bulkhead frame, overhead track, bolts & locking wheel
+  // Heavy weathered sliding blast door: >=0.38m slab, inset panels, I-beam ribs, cylindrical locking bolts, track rollers, diamond-plate sill (missile-bunker.jpg!)
   function makeSlidingVaultDoor(cx, cz, rotY = 0, code = 'VAULT-A', slideDir = 1) {
     const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = rotY; root.add(g);
 
-    // Fixed outer bulkhead frame & overhead steel track (stays put when leaf slides!)
-    bx(.55, 4.35, .68, MAT.steelDark, -2.05, 2.175, 0, g);
-    bx(.55, 4.35, .68, MAT.steelDark,  2.05, 2.175, 0, g);
-    bx(4.8, .55, .72, MAT.steelDark, 0, 4.18, 0, g);
-    bx(7.2, .22, .36, MAT.steel, 1.4, 3.92, .22, g); // overhead slide rail
-    // Wall-mounted status strobe cage + plaque on fixed frame
-    bx(.36, .56, .22, MAT.steelDark, 2.15, 2.95, .36, g);
-    const blink = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .22, 10), MAT.redBlink.clone());
-    blink.position.set(2.15, 2.98, .44); g.add(blink); blinkLights.push(blink);
-    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.15, .42), new THREE.MeshBasicMaterial({ map: makePlaqueTex(code, 'SEALED SAMPLES') }));
-    plaque.position.set(0, 4.18, .38); g.add(plaque);
+    bx(.58, 4.35, .74, MAT.steelDark, -2.06, 2.175, 0, g);
+    bx(.58, 4.35, .74, MAT.steelDark,  2.06, 2.175, 0, g);
+    bx(4.8, .58, .78, MAT.steelDark, 0, 4.18, 0, g);
+    bx(7.2, .18, .22, MAT.steel, 1.3 * slideDir, 3.88, .26, g);
+    bx(7.2, .05, .36, MAT.steelRust, 1.3 * slideDir, 3.98, .26, g);
+    bx(7.2, .05, .36, MAT.steelRust, 1.3 * slideDir, 3.78, .26, g);
+    // Raised diamond-plate threshold sill with worn hazard front lip
+    bx(4.1, .08, .88, MAT.diamondPlate, 0, .04, .06, g);
+    bx(4.1, .08, .08, MAT.hazard, 0, .045, .51, g);
 
-    // Heavy sliding door leaf (0.46m thick multi-layered armor slab!)
+    bx(.36, .56, .22, MAT.steelDark, 2.15, 2.85, .38, g);
+    const blink = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .22, 10), MAT.redBlink.clone());
+    blink.position.set(2.15, 2.88, .46); g.add(blink); blinkLights.push(blink);
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.18, .40), new THREE.MeshBasicMaterial({ map: makePlaqueTex(code, 'SEALED SAMPLES') }));
+    plaque.position.set(0, 4.22, .42); g.add(plaque);
+
     const leaf = new THREE.Group(); g.add(leaf);
-    bx(3.65, 3.88, .42, MAT.steelDark, 0, 1.94, 0, leaf);
-    bx(3.25, 3.46, .48, MAT.steel, 0, 1.92, .04, leaf);
-    // Deep recessed inner armor panels
-    bx(2.55, 1.28, .22, MAT.steelDark, 0, 2.66, .2, leaf);
-    bx(2.55, 1.28, .22, MAT.steelDark, 0, 1.18, .2, leaf);
-    // Structural horizontal & vertical reinforcement ribs
-    bx(3.35, .22, .54, MAT.steelRust, 0, 1.92, .05, leaf);
-    bx(.22, 3.55, .52, MAT.steelRust, 0, 1.92, .05, leaf);
-    // 3D perimeter bolts
-    for (let bx2 = -1.48; bx2 <= 1.5; bx2 += .49) {
-      bx(.09, .09, .08, MAT.galvanized, bx2, 3.56, .29, leaf);
-      bx(.09, .09, .08, MAT.galvanized, bx2, .34, .29, leaf);
+    bx(3.62, 3.78, .30, MAT.blastRecess, 0, 1.94, -.04, leaf);
+    bx(3.68, .44, .44, MAT.blastArmor, 0, 3.58, .04, leaf);
+    bx(3.68, .44, .44, MAT.blastArmor, 0, .30, .04, leaf);
+    bx(.44, 3.68, .44, MAT.blastArmor, -1.62, 1.94, .04, leaf);
+    bx(.44, 3.68, .44, MAT.blastArmor,  1.62, 1.94, .04, leaf);
+    bx(3.48, .22, .46, MAT.blastArmor, 0, 1.94, .05, leaf);
+    bx(3.52, .12, .52, MAT.steelRust,  0, 1.94, .06, leaf);
+    bx(.22, 3.48, .46, MAT.blastArmor, 0, 1.94, .05, leaf);
+    bx(.12, 3.52, .52, MAT.steelRust,  0, 1.94, .06, leaf);
+
+    for (const bx2 of [-1.62, 1.62]) {
+      for (const by2 of [.68, 1.48, 2.40, 3.20]) {
+        bx(.28, .22, .08, MAT.steelRust, bx2, by2, .27, leaf);
+        cyl(.065, .065, .14, 12, MAT.galvanized, bx2, by2, .31, Math.PI / 2, 0, 0, leaf);
+        cyl(.035, .035, .16, 6, MAT.steelDark, bx2, by2, .32, Math.PI / 2, 0, 0, leaf);
+      }
     }
-    for (let by2 = .75; by2 <= 3.2; by2 += .6) {
-      bx(.09, .09, .08, MAT.galvanized, -1.5, by2, .29, leaf);
-      bx(.09, .09, .08, MAT.galvanized,  1.5, by2, .29, leaf);
+    for (const bx2 of [-1.05, -.45, .45, 1.05]) {
+      cyl(.045, .045, .09, 6, MAT.galvanized, bx2, 3.58, .28, Math.PI / 2, 0, 0, leaf);
+      cyl(.045, .045, .09, 6, MAT.galvanized, bx2, .30, .28, Math.PI / 2, 0, 0, leaf);
     }
-    // Overhead roller carriages riding on track
-    for (const rx of [-1.25, 1.25]) bx(.36, .34, .32, MAT.steelRust, rx, 3.88, .2, leaf);
-    // Heavy central spoked locking wheel
-    const wheel = makeValveWheel(.42, MAT.galvanized);
-    wheel.position.set(0, 1.92, .38); leaf.add(wheel);
-    // Weathered hazard kickplate + top trim
-    bx(3.45, .22, .06, MAT.hazard, 0, .2, .29, leaf);
-    // Padlock & Biohazard stencil signs
-    const pad = new THREE.Mesh(new THREE.PlaneGeometry(.58, .58), new THREE.MeshBasicMaterial({ map: padlockMap }));
-    pad.position.set(-.92, 2.66, .33); leaf.add(pad);
-    const bio = new THREE.Mesh(new THREE.PlaneGeometry(.58, .58), new THREE.MeshBasicMaterial({ map: bioSignMap }));
-    bio.position.set(.92, 2.66, .33); leaf.add(bio);
+    for (const rx of [-1.22, 1.22]) {
+      bx(.40, .28, .12, MAT.steelRust, rx, 3.74, .28, leaf);
+      cyl(.13, .13, .10, 14, MAT.galvanized, rx, 3.88, .31, Math.PI / 2, 0, 0, leaf);
+      cyl(.045, .045, .14, 8, MAT.steelDark, rx, 3.88, .32, Math.PI / 2, 0, 0, leaf);
+    }
+    cyl(.26, .28, .12, 12, MAT.steelDark, 0, 1.94, .30, Math.PI / 2, 0, 0, leaf);
+    const wheel = makeValveWheel(.44, MAT.valveOxide, false);
+    wheel.position.set(0, 1.94, .41); leaf.add(wheel);
+
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(.56, .56), new THREE.MeshBasicMaterial({ map: padlockMap }));
+    pad.position.set(-.84, 2.74, .125); leaf.add(pad);
+    const bio = new THREE.Mesh(new THREE.PlaneGeometry(.56, .56), new THREE.MeshBasicMaterial({ map: bioSignMap }));
+    bio.position.set(.84, 2.74, .125); leaf.add(bio);
 
     g.userData.leaf = leaf;
     g.userData.openX = 0;
@@ -1094,7 +1473,6 @@ export function createLab(ctx) {
   addCorridorPipeBank(HALL_X1, -1, HALL_Z0 + .6, HALL_Z1 - .5, false);
   addWallSconce(HALL_X1 - .1, 2.75, -17.0, -Math.PI / 2, MAT.amberLight);
   addWallSconce(HALL_X1 - .1, 2.75, -20.8, -Math.PI / 2, MAT.amberLight);
-  addWetPuddle(hallCX, -19.5, 1.3, .6);
   addFloorArrow(hallCX, -16.5, Math.PI, 0xff9a3c);
   addFloorArrow(7.4, -12.5, Math.PI, 0xff9a3c);
 
@@ -1110,7 +1488,6 @@ export function createLab(ctx) {
   addCorridorPipeBank(WH_X1, -1, WH_Z0 + .6, WH_Z1 - .5, false);
   addWallSconce(WH_X1 - .1, 2.75, -17.0, -Math.PI / 2, MAT.amberLight);
   addWallSconce(WH_X1 - .1, 2.75, -20.8, -Math.PI / 2, MAT.cyanGlow);
-  addWetPuddle(whCX, -19.0, 1.4, .6);
   addSteam(whCX - 1.5, -17.5);
   addFloorArrow(whCX, -16.2, Math.PI, 0x58e6ff);
   addFloorArrow(-7.4, -12.5, Math.PI, 0x58e6ff);
@@ -1121,39 +1498,89 @@ export function createLab(ctx) {
   // Partial bulkhead on west side only — keeps center walkway open into Vault B Archive!
   wallZ(DE_Z0 - .2, DE_X0, -10.4, MAT.wall);
   addArchRib(DE_X0, -4.2, -28.4);
-  // Stainless drainage curb & grated wash sump
-  bx(3.8, .12, 3.2, MAT.steelDark, -11.9, .06, -26.2);
-  bx(3.5, .06, 2.9, MAT.floor, -11.9, .12, -26.2);
-  const sprayMat = new THREE.MeshBasicMaterial({ color: 0x7ce4ff, transparent: true, opacity: .16, depthWrite: false });
+  // Wet concrete decon catch pan + recessed slatted stainless drain trench
+  bx(3.9, .11, 3.3, MAT.steelDark, -11.9, .055, -26.2);
+  bx(3.66, .06, 3.06, MAT.hubFloor, -11.9, .10, -26.2);
+  bx(3.1, .03, .46, MAT.rubberGasket, -11.9, .125, -26.2);
+  for (let gx = -13.35; gx <= -10.45; gx += .14) {
+    bx(.06, .025, .42, MAT.galvanized, gx, .136, -26.2);
+  }
+  const panPuddle = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.8), MAT.wetPuddle);
+  panPuddle.rotation.x = -Math.PI / 2; panPuddle.position.set(-11.8, .138, -26.2); root.add(panPuddle);
+
+  // Vertical AdditiveBlending water-streak sprites + low floor mist pool (NO ConeGeometry!)
   for (const sx of [-13.0, -11.8, -10.6]) {
     dripDrops.push({ x: sx, z: -26.2, phase: Math.abs(sx) * .7, mesh: null });
-    cyl(.06, .34, 2.8, 10, sprayMat, sx, 1.6, -26.2);
+    for (const [dy, scx, scy, op] of [[2.15, .58, 1.75, .36], [1.15, .72, 1.65, .32]]) {
+      const sm = new THREE.SpriteMaterial({ map: waterStreakMap, color: 0x8ee8ff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false });
+      const sp = new THREE.Sprite(sm);
+      sp.position.set(sx, dy, -26.2);
+      sp.scale.set(scx, scy, 1);
+      root.add(sp);
+      waterStreaks.push({ sp, baseY: dy, phase: Math.abs(sx) * 1.7 + dy });
+    }
   }
-  bx(3.8, .14, .08, MAT.hazard, -11.9, .16, -24.55);
-  // Overhead stainless shower manifold + 3 industrial shower rose nozzles
+  for (const mx of [-12.6, -11.3]) {
+    const mm = new THREE.SpriteMaterial({ map: mistMap, color: 0x9ce2f8, transparent: true, opacity: .24, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ms = new THREE.Sprite(mm);
+    ms.position.set(mx, .38, -26.15); ms.scale.set(2.3, .75, 1); root.add(ms);
+  }
+
+  bx(3.9, .14, .08, MAT.hazard, -11.9, .15, -24.52);
   cyl(.06, .06, 3.4, 8, MAT.galvanized, -11.8, 3.45, -26.2, 0, 0, Math.PI / 2);
   for (const sx of [-13.0, -11.8, -10.6]) {
     cyl(.035, .035, .36, 8, MAT.chrome, sx, 3.25, -26.2);
-    cyl(.08, .16, .12, 10, MAT.chrome, sx, 3.05, -26.2); // shower rose cone
-    // Vertical wall supply pipe on back decon wall
+    cyl(.07, .15, .11, 12, MAT.chrome, sx, 3.05, -26.2);
     cyl(.04, .04, 3.2, 8, MAT.pipe, sx, 1.75, -28.15);
   }
-  // Translucent vinyl splash curtain strips along front of shower bay
-  bx(3.6, .05, .05, MAT.chrome, -11.8, 3.02, -24.85);
-  const curtainMat = new THREE.MeshStandardMaterial({ color: 0x56a8c8, roughness: .22, metalness: .1, transparent: true, opacity: .24 });
+  // Curtain rod with wall mounting flanges + chrome curtain rings
+  cyl(.026, .026, 3.65, 10, MAT.chrome, -11.85, 3.02, -24.85, 0, 0, Math.PI / 2);
+  cyl(.085, .085, .05, 12, MAT.galvanized, -13.72, 3.02, -24.85, 0, 0, Math.PI / 2);
+  cyl(.085, .085, .05, 12, MAT.galvanized, -10.02, 3.02, -24.85, 0, 0, Math.PI / 2);
+  cyl(.022, .022, .55, 8, MAT.galvanized, -10.02, 3.30, -24.85);
+  const curtainMat = new THREE.MeshStandardMaterial({ color: 0x5ca8c4, roughness: .26, metalness: .08, transparent: true, opacity: .26 });
   for (let i = 0; i < 6; i++) {
-    bx(.48, 2.45, .03, curtainMat, -13.2 + i * .56, 1.78, -24.85);
+    const cx2 = -13.2 + i * .54;
+    bx(.46, 2.42, .022, curtainMat, cx2, 1.76, -24.85);
+    for (const rx of [-.14, .14]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.042, .009, 6, 12), MAT.chrome);
+      ring.position.set(cx2 + rx, 3.01, -24.85); ring.rotation.y = Math.PI / 2; root.add(ring);
+    }
   }
-  // Emergency eyewash pedestal + DECON wall sign + valve wheel
-  cyl(.05, .06, 1.05, 8, MAT.valveRed, -13.4, .52, -25.2);
-  cyl(.24, .14, .12, 12, MAT.chrome, -13.4, 1.08, -25.2);
+
+  // Rebuilt Emergency Eyewash Station: LatheGeometry stainless bowl, twin chrome nozzles, push paddle, wall pipe & safety placard
+  const ewX = -13.42, ewZ = -25.35;
+  const ewBowlGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.11, 0.0),
+    new THREE.Vector2(0.21, 0.06),
+    new THREE.Vector2(0.24, 0.13),
+    new THREE.Vector2(0.255, 0.145),
+    new THREE.Vector2(0.22, 0.145),
+    new THREE.Vector2(0.18, 0.055),
+    new THREE.Vector2(0.0, 0.025),
+  ], 16);
+  const ewBowl = new THREE.Mesh(ewBowlGeo, MAT.chrome);
+  ewBowl.position.set(ewX, 1.02, ewZ); root.add(ewBowl);
+  cyl(.038, .042, 1.02, 10, MAT.galvanized, ewX, .51, ewZ);
+  cyl(.11, .12, .04, 12, MAT.steelDark, ewX, .14, ewZ);
+  cyl(.026, .026, .42, 8, MAT.pipe, ewX - .21, .92, ewZ, 0, 0, Math.PI / 2);
+  cyl(.026, .026, .92, 8, MAT.pipe, -13.78, .50, ewZ);
+  for (const nz of [-.085, .085]) {
+    cyl(.014, .016, .12, 8, MAT.chrome, ewX, 1.11, ewZ + nz, nz > 0 ? -.25 : .25, 0, 0);
+    cyl(.022, .022, .026, 8, MAT.hazard, ewX, 1.17, ewZ + nz * .82);
+  }
+  bx(.04, .18, .14, MAT.emeraldGlow, ewX + .06, 1.14, ewZ + .24);
+  cyl(.012, .012, .12, 6, MAT.chrome, ewX + .04, 1.06, ewZ + .20, Math.PI / 2, 0, 0);
+  const ewSign = new THREE.Mesh(new THREE.PlaneGeometry(.62, .46), new THREE.MeshBasicMaterial({ map: eyewashSignMap }));
+  ewSign.position.set(-13.78, 1.88, ewZ); ewSign.rotation.y = Math.PI / 2; root.add(ewSign);
+
   const deconSign = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .48), new THREE.MeshBasicMaterial({ map: makePlaqueTex('WASH BAY', 'DECON SHOWER', '#58d8ff') }));
   deconSign.position.set(-12.2, 3.35, -28.35); root.add(deconSign);
-  const deconWheel = makeValveWheel(.22, MAT.valveRed);
-  deconWheel.position.set(-13.7, 1.5, -26.4); deconWheel.rotation.y = Math.PI / 2; root.add(deconWheel);
+  const deconWheel = makeValveWheel(.22, MAT.valveRed, true);
+  deconWheel.position.set(-13.68, 1.5, -26.55); deconWheel.rotation.y = Math.PI / 2; root.add(deconWheel);
   addWallSconce(-13.75, 2.75, -26.2, Math.PI / 2, MAT.cyanGlow);
-  addWetPuddle(-10.5, -26.0, 2.0, 1.0);
-  addSteam(-11.5, -26.3);
+  addWallSconce(-13.75, 2.75, -24.4, Math.PI / 2, MAT.amberLight);
 
   // ---------- VAULT A (Easy Open — unobstructed central aisle to glowing spore racks!) ----------
   const vaCX = (VA_X0 + VA_X1) / 2, vaCZ = (VA_Z0 + VA_Z1) / 2;
@@ -1182,7 +1609,6 @@ export function createLab(ctx) {
   addWallSconce(VA_X0 + .15, 2.85, vaCZ, Math.PI / 2, MAT.emeraldGlow);
   addWallSconce(VA_X1 - .15, 2.85, vaCZ, -Math.PI / 2, MAT.emeraldGlow);
   addPipes(vaCX, vaCZ, 8, 8);
-  addWetPuddle(vaCX, vaCZ - 1, 1.5, .7);
   addSteam(VA_X0 + 1.8, vaCZ - 1.5);
 
   // ---------- VAULT B (Picture Lock — Top-Secret Archive with Master Specimen Pedestal) ----------
@@ -1210,29 +1636,57 @@ export function createLab(ctx) {
   makeCryoFreezer(VB_X0 + .95, -32.2, Math.PI / 2, tempMap196);
   makeCryoFreezer(VB_X0 + .95, -35.6, Math.PI / 2, tempMap80);
 
-  // Hero centerpiece: Heavy octagonal containment pedestal with glowing Master Spore Jar
+  // Hero centerpiece: Industrial containment tank with bolted flanges, 6 guard ribs, pressure gauges & suspended specimen silhouette
   const pedX = vbCX, pedZ = -33.6;
-  cyl(.95, 1.08, .22, 8, MAT.steelDark, pedX, .11, pedZ);
-  cyl(.76, .84, .78, 8, MAT.steel, pedX, .61, pedZ);
-  cyl(.88, .88, .1, 8, MAT.galvanized, pedX, 1.03, pedZ);
-  const bigLiq = new THREE.Mesh(new THREE.CylinderGeometry(.24, .27, .58, 14), MAT.sporeJar);
-  bigLiq.position.set(pedX, 1.42, pedZ); root.add(bigLiq);
-  const bigGlass = new THREE.Mesh(new THREE.CylinderGeometry(.32, .34, .78, 16), MAT.glass);
-  bigGlass.position.set(pedX, 1.48, pedZ); root.add(bigGlass);
-  cyl(.36, .36, .1, 14, MAT.chrome, pedX, 1.9, pedZ);
-  // 4 protective steel cage struts around master jar
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2 + Math.PI / 4;
-    cyl(.03, .03, .92, 6, MAT.steelDark, pedX + Math.cos(a) * .42, 1.52, pedZ + Math.sin(a) * .42);
+  cyl(.98, 1.12, .22, 12, MAT.steelDark, pedX, .11, pedZ);
+  cyl(.78, .86, .76, 12, MAT.blastArmor, pedX, .60, pedZ);
+  cyl(.64, .68, .12, 16, MAT.galvanized, pedX, 1.04, pedZ);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    cyl(.026, .026, .08, 6, MAT.steelDark, pedX + Math.cos(a) * .56, 1.11, pedZ + Math.sin(a) * .56);
+    cyl(.026, .026, .08, 6, MAT.steelDark, pedX + Math.cos(a) * .52, 2.09, pedZ + Math.sin(a) * .52);
   }
-  cyl(.44, .44, .06, 8, MAT.steelDark, pedX, 1.98, pedZ);
+  const tankFluidMat = new THREE.MeshStandardMaterial({ color: 0x2a8868, emissive: 0x12664a, emissiveIntensity: .28, roughness: .14, metalness: .04, transparent: true, opacity: .40, depthWrite: false });
+  const bigLiq = new THREE.Mesh(new THREE.CylinderGeometry(.32, .34, .74, 18), tankFluidMat);
+  bigLiq.position.set(pedX, 1.50, pedZ); root.add(bigLiq);
+  const bigMen = new THREE.Mesh(new THREE.CylinderGeometry(.325, .325, .014, 18), MAT.meniscus);
+  bigMen.position.set(pedX, 1.875, pedZ); root.add(bigMen);
+  vaultBSpecimen = new THREE.Group();
+  vaultBSpecimen.position.set(pedX, 1.50, pedZ);
+  const specCoreMat = new THREE.MeshStandardMaterial({ color: 0x10382e, emissive: 0x186e54, emissiveIntensity: .45, roughness: .42 });
+  const specCore = new THREE.Mesh(new THREE.IcosahedronGeometry(.13, 1), specCoreMat);
+  specCore.scale.set(.85, 1.35, .85); vaultBSpecimen.add(specCore);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const node = new THREE.Mesh(new THREE.SphereGeometry(.048 + (i % 2) * .018, 10, 8), specCoreMat);
+    node.position.set(Math.cos(a) * .11, (i % 3 - 1) * .12, Math.sin(a) * .11);
+    vaultBSpecimen.add(node);
+  }
+  root.add(vaultBSpecimen);
+
+  const bigGlass = new THREE.Mesh(new THREE.CylinderGeometry(.40, .40, .94, 20), MAT.glass);
+  bigGlass.position.set(pedX, 1.57, pedZ); root.add(bigGlass);
+  cyl(.58, .58, .12, 16, MAT.galvanized, pedX, 2.04, pedZ);
+  cyl(.30, .36, .14, 12, MAT.steelDark, pedX, 2.16, pedZ);
+  cyl(.08, .08, .16, 10, MAT.valveBrass, pedX, 2.28, pedZ);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    bx(.055, 1.02, .085, MAT.steelDark, pedX + Math.cos(a) * .47, 1.56, pedZ + Math.sin(a) * .47);
+  }
+  const midRing = new THREE.Mesh(new THREE.TorusGeometry(.48, .024, 8, 24), MAT.steelRust);
+  midRing.rotation.x = Math.PI / 2; midRing.position.set(pedX, 1.56, pedZ); root.add(midRing);
+  for (const gx of [-.34, .34]) {
+    cyl(.022, .022, .16, 8, MAT.valveBrass, pedX + gx, .84, pedZ + .84, Math.PI / 2, 0, 0);
+    cyl(.13, .13, .05, 14, MAT.steelDark, pedX + gx, .84, pedZ + .92, Math.PI / 2, 0, 0);
+    const pg = new THREE.Mesh(new THREE.CircleGeometry(.11, 14), new THREE.MeshBasicMaterial({ map: gaugeMap }));
+    pg.position.set(pedX + gx, .84, pedZ + .952); root.add(pg);
+  }
   addSolidBox(pedX, pedZ, 1.65, 1.65);
   addContactShadow(pedX, pedZ, 2.0, 2.0);
   const bioB = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshBasicMaterial({ map: bioSignMap }));
   bioB.position.set(vbCX, 3.65, VB_Z0 + .22); root.add(bioB);
   addWallSconce(VB_X1 - .15, 2.85, -34.0, -Math.PI / 2, MAT.cyanGlow);
   addPipes(vbCX, -34.0, 9, 9);
-  addWetPuddle(vbCX + 1.8, -31.5, 1.4, .8);
   addSteam(VB_X0 + 1.8, -34.0);
 
   // ---------- VAULT C (Cold Sample Storage behind monumental Hub Blast Door!) ----------
@@ -1254,47 +1708,58 @@ export function createLab(ctx) {
   addPipes(-1.6, -18.5, 2, 6);
   addFloorArrow(-1.6, -16.0, Math.PI, 0xffd84a);
 
-  // Monumental Chamfered Bunker Blast Door (underground-lab.jpg + missile-bunker.jpg!)
+  // Monumental Weathered Chamfered Bunker Blast Door (underground-lab.jpg + missile-bunker.jpg!)
   const doorG = new THREE.Group(); doorG.position.set(-1.6, 0, -14.22); root.add(doorG);
-  // Fixed thick concrete/steel surround & chamfered corners
-  bx(.65, 4.45, .75, MAT.steelDark, -2.35, 2.225, 0, doorG);
-  bx(.65, 4.45, .75, MAT.steelDark,  2.35, 2.225, 0, doorG);
-  bx(5.35, .62, .78, MAT.steelDark, 0, 4.25, 0, doorG);
+  bx(.68, 4.45, .82, MAT.steelDark, -2.35, 2.225, 0, doorG);
+  bx(.68, 4.45, .82, MAT.steelDark,  2.35, 2.225, 0, doorG);
+  bx(5.40, .64, .84, MAT.steelDark, 0, 4.25, 0, doorG);
   for (const [cx2, rot] of [[-1.85, Math.PI / 4], [1.85, -Math.PI / 4]]) {
-    const ch = new THREE.Mesh(new THREE.BoxGeometry(.95, .42, .8), MAT.steelDark);
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(.95, .42, .84), MAT.steelDark);
     ch.position.set(cx2, 3.75, 0); ch.rotation.z = rot; doorG.add(ch);
   }
-  bx(.56, .84, .24, MAT.steelDark, 2.82, 1.88, .12, doorG);
+  bx(6.8, .18, .24, MAT.steel, 1.2, 3.96, .34, doorG);
+  bx(6.8, .05, .38, MAT.steelRust, 1.2, 4.06, .34, doorG);
+  bx(4.55, .09, .92, MAT.diamondPlate, 0, .045, .08, doorG);
+  bx(4.55, .09, .08, MAT.hazard, 0, .05, .55, doorG);
+
+  bx(.56, .84, .24, MAT.steelDark, 2.84, 1.88, .16, doorG);
   const blastBlink = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .22, 10), MAT.redBlink.clone());
-  blastBlink.position.set(2.82, 2.12, .26); doorG.add(blastBlink); blinkLights.push(blastBlink);
-  const blastPlaque = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .52), new THREE.MeshBasicMaterial({ map: makePlaqueTex('CRYO VAULT C', 'BLAST DOOR — COLD STORAGE', '#ffd84a') }));
-  blastPlaque.position.set(0, 4.25, .42); doorG.add(blastPlaque);
+  blastBlink.position.set(2.84, 2.12, .30); doorG.add(blastBlink); blinkLights.push(blastBlink);
+  const blastPlaque = new THREE.Mesh(new THREE.PlaneGeometry(1.54, .48), new THREE.MeshBasicMaterial({ map: makePlaqueTex('CRYO VAULT C', 'COLD STORAGE', '#ffd84a') }));
+  blastPlaque.position.set(0, 4.28, .45); doorG.add(blastPlaque);
 
   const blastLeaf = new THREE.Group(); doorG.add(blastLeaf);
-  bx(4.15, 3.98, .48, MAT.steelDark, 0, 1.99, 0, blastLeaf);
-  bx(3.75, 3.58, .54, MAT.steel, 0, 1.96, .04, blastLeaf);
-  // Twin deeply recessed blast armor bays
-  bx(1.38, 2.75, .24, MAT.steelDark, -.88, 1.96, .24, blastLeaf);
-  bx(1.38, 2.75, .24, MAT.steelDark,  .88, 1.96, .24, blastLeaf);
-  // Central vertical locking bar + heavy spoked blast wheel
-  bx(.26, 3.55, .6, MAT.steelRust, 0, 1.96, .06, blastLeaf);
-  const blastWheel = makeValveWheel(.48, MAT.galvanized);
-  blastWheel.position.set(0, 1.96, .42); blastLeaf.add(blastWheel);
-  // Massive hinge/bolt blocks along door perimeter
-  for (const bx2 of [-1.62, 1.62]) for (const by2 of [.65, 1.96, 3.28]) {
-    bx(.34, .34, .18, MAT.steelRust, bx2, by2, .3, blastLeaf);
-    bx(.12, .12, .22, MAT.galvanized, bx2, by2, .32, blastLeaf);
+  bx(4.06, 3.88, .34, MAT.blastRecess, 0, 1.98, -.02, blastLeaf);
+  bx(4.12, .46, .50, MAT.blastArmor, 0, 3.68, .05, blastLeaf);
+  bx(4.12, .46, .50, MAT.blastArmor, 0, .30, .05, blastLeaf);
+  bx(.48, 3.76, .50, MAT.blastArmor, -1.82, 1.98, .05, blastLeaf);
+  bx(.48, 3.76, .50, MAT.blastArmor,  1.82, 1.98, .05, blastLeaf);
+  bx(.28, 3.60, .52, MAT.blastArmor, 0, 1.98, .06, blastLeaf);
+  bx(.14, 3.64, .58, MAT.steelRust,  0, 1.98, .07, blastLeaf);
+  bx(3.72, .22, .50, MAT.blastArmor, 0, 1.98, .06, blastLeaf);
+  bx(3.76, .11, .56, MAT.steelRust,  0, 1.98, .07, blastLeaf);
+  for (const bx2 of [-1.80, 1.80]) for (const by2 of [.70, 1.56, 2.42, 3.28]) {
+    bx(.34, .26, .10, MAT.steelRust, bx2, by2, .32, blastLeaf);
+    cyl(.08, .08, .18, 12, MAT.galvanized, bx2, by2, .36, Math.PI / 2, 0, 0, blastLeaf);
+    cyl(.04, .04, .20, 6, MAT.steelDark, bx2, by2, .38, Math.PI / 2, 0, 0, blastLeaf);
   }
-  bx(3.95, .22, .08, MAT.hazard, 0, .2, .32, blastLeaf);
+  for (const rx of [-1.35, 1.35]) {
+    bx(.44, .30, .14, MAT.steelRust, rx, 3.82, .32, blastLeaf);
+    cyl(.14, .14, .11, 14, MAT.galvanized, rx, 3.96, .35, Math.PI / 2, 0, 0, blastLeaf);
+  }
+  cyl(.30, .34, .14, 14, MAT.steelDark, 0, 1.98, .35, Math.PI / 2, 0, 0, blastLeaf);
+  const blastWheel = makeValveWheel(.50, MAT.valveOxide, false);
+  blastWheel.position.set(0, 1.98, .47); blastLeaf.add(blastWheel);
+
   vaultCDoor = doorG; doorG.userData.leaf = blastLeaf; doorG.userData.openX = 0;
   vaultBeaconC = addBeaconRing(-1.6, -13.5, 0xffd84a);
 
-  // Cold Sample Storage interior: 3 detailed Cryo-Freezers facing south + twin specimen racks
+  // Cold Sample Storage interior: 3 varied Cryo-Freezers (variants 0, 1, 2)
   addArchRib(VC_X0, VC_X1, -26.5);
   addArchRib(VC_X0, VC_X1, -30.5);
-  makeCryoFreezer(vcCX - 2.1, VC_Z0 + .95, 0, tempMap80);
-  makeCryoFreezer(vcCX,       VC_Z0 + .95, 0, tempMap196);
-  makeCryoFreezer(vcCX + 2.1, VC_Z0 + .95, 0, tempMap80);
+  makeCryoFreezer(vcCX - 2.1, VC_Z0 + .95, 0, tempMap80, 0);
+  makeCryoFreezer(vcCX,       VC_Z0 + .95, 0, tempMap196, 1);
+  makeCryoFreezer(vcCX + 2.1, VC_Z0 + .95, 0, tempMap80, 2);
   addSpecimenRack(VC_X0 + .68, -26.8, Math.PI / 2, 5);
   addSpecimenRack(VC_X1 - .68, -26.8, -Math.PI / 2, 5);
   const bioC = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.35), new THREE.MeshBasicMaterial({ map: bioSignMap }));
@@ -1302,7 +1767,6 @@ export function createLab(ctx) {
   addWallSconce(VC_X0 + .15, 2.85, vcCZ - 2.0, Math.PI / 2, MAT.cyanGlow);
   addWallSconce(VC_X1 - .15, 2.85, vcCZ - 2.0, -Math.PI / 2, MAT.cyanGlow);
   addPipes(vcCX, vcCZ, 8, 8);
-  addWetPuddle(vcCX, vcCZ, 1.4, .7);
   addSteam(vcCX + 2.6, vcCZ - 2.0);
   addSteam(vcCX - 2.6, vcCZ - 2.0);
 
@@ -1341,48 +1805,55 @@ export function createLab(ctx) {
     addWallSconce(lx, 3.1, lz, rot, MAT.amberLight);
   }
 
-  const labHemi = new THREE.HemisphereLight(0x6c8ca4, 0x0c1116, 0.30);
+  const labHemi = new THREE.HemisphereLight(0x64849c, 0x0a0f14, 0.28);
   root.add(labHemi);
-  const labDir = new THREE.DirectionalLight(0x90b4cc, 0.24);
+  const labDir = new THREE.DirectionalLight(0x88acc4, 0.20);
   labDir.position.set(5, 9, 6);
   root.add(labDir);
 
   for (const [lx, lz, col, intensity, dist, decay] of [
-    // Hub clinical bench pools (controlled intensity so floor & walls keep shadow depth!)
-    [-4.8,  3.2, 0xc4e8f8, 5.5, 13, 1.8],
-    [-4.8, -4.4, 0xd8eef8, 5.2, 13, 1.8],
-    [ 4.8, -0.5, 0xcce4f8, 5.2, 13, 1.8],
+    // Hub clinical bench pools (lower intensity + higher decay so concrete floor NEVER blows white!)
+    [-4.8,  3.2, 0xc4e8f8, 3.1, 11, 2.15],
+    [-4.8, -4.4, 0xd4eaf6, 2.9, 11, 2.15],
+    [ 4.8, -0.5, 0xcce4f6, 2.9, 11, 2.15],
     // Warm amber accent pools near back bunker bulkhead & corridors
-    [-1.6, -12.5, 0xffa448, 3.8, 10, 1.9],
-    [hallCX, -17.2, 0xffa042, 4.4, 9.5, 1.9],
-    [hallCX, -21.8, 0xffa84c, 3.6, 8.5, 2.0],
-    [whCX,   -17.2, 0xffa042, 4.4, 9.5, 1.9],
-    [whCX,   -21.8, 0x58c8f0, 3.8, 8.5, 2.0],
+    [-1.6, -12.5, 0xffa042, 2.8, 9.0, 2.15],
+    [hallCX, -17.2, 0xff9c3c, 2.8, 8.5, 2.2],
+    [hallCX, -21.8, 0xffa446, 2.5, 8.0, 2.25],
+    [whCX,   -17.2, 0xff9c3c, 2.8, 8.5, 2.2],
+    [whCX,   -21.8, 0x52c2ea, 2.6, 8.0, 2.25],
     // Vault A: moody emerald-cyan specimen glow
-    [vaCX, VA_Z0 + 1.6, 0x2ce898, 4.6, 9.5, 1.9],
-    [vaCX, vaCZ, 0x4ad8c4, 3.4, 11, 1.9],
-    [vaCX, vaCZ + 2.5, 0xffa64a, 2.8,  9, 2.0],
+    [vaCX, VA_Z0 + 1.6, 0x2ae092, 2.9, 9.0, 2.15],
+    [vaCX, vaCZ, 0x44cbb8, 2.3, 10, 2.2],
+    [vaCX, vaCZ + 2.5, 0xffa044, 2.1, 8.5, 2.25],
     // Vault B: cool archival cyan + emerald master pedestal uplight
-    [vbCX, -33.6, 0x3ef0a8, 5.2, 11, 1.8],
-    [vbCX, -37.8, 0x4eb8ff, 4.6, 11, 1.8],
-    // Decon Wash Station: cool mist cyan
-    [-11.2, -26.2, 0x58d4f8, 4.8, 9.5, 1.9],
+    [vbCX, -33.6, 0x38e49e, 3.2, 10, 2.15],
+    [vbCX, -37.8, 0x48b0f0, 2.9, 10, 2.15],
+    // Decon Wash Station: cool mist cyan + dim cool fill on west/left wall (never pure black void!)
+    [-11.6, -26.2, 0x52c8ee, 3.0, 9.0, 2.15],
+    [-9.6,  -24.4, 0x4e84a8, 1.8, 8.0, 2.0],
     // Vault C Cold Storage: icy cyan cryo-glow + amber blast tunnel rim
-    [-1.6, -18.5, 0xffa244, 3.8, 9.0, 2.0],
-    [vcCX, vcCZ - 1.5, 0x62d0ff, 5.8, 12.5, 1.8],
+    [-1.6, -18.5, 0xff9e3e, 2.5, 8.5, 2.2],
+    [vcCX, vcCZ - 1.5, 0x5ac4f2, 3.4, 11, 2.15],
   ]) {
     const pl = new THREE.PointLight(col, intensity, dist, decay);
     pl.position.set(lx, ROOM_H - .85, lz);
     root.add(pl);
   }
 
-  // Entry / Exit Stairwell at front wall (z = +11.5 going up to open warm sunlight!)
+  // Entry / Exit Stairwell at front wall: recessed concrete bulkhead, heavy open steel hatch, sky-to-sun gradient & AdditiveBlending sunbeams
   const stairG = new THREE.Group(); stairG.position.set(0, 0, 11.5); root.add(stairG);
-  bx(.4, 4.4, 5.4, MAT.hubWall, -2.15, 2.2, 2.7, stairG); // left stairwell wall
-  bx(.4, 4.4, 5.4, MAT.hubWall,  2.15, 2.2, 2.7, stairG); // right stairwell wall
-  bx(4.6, .35, 5.4, MAT.ceil, 0, 4.35, 2.7, stairG);      // stairwell ceiling
-  bx(.26, 4.2, .35, MAT.steelDark, -1.96, 2.1, .05, stairG);
-  bx(.26, 4.2, .35, MAT.steelDark,  1.96, 2.1, .05, stairG);
+  bx(.4, 4.4, 5.6, MAT.hubWall, -2.15, 2.2, 2.8, stairG);
+  bx(.4, 4.4, 5.6, MAT.hubWall,  2.15, 2.2, 2.8, stairG);
+  bx(4.6, .35, 5.6, MAT.ceil, 0, 4.35, 2.8, stairG);
+  bx(.32, 4.25, .42, MAT.steelDark, -1.96, 2.12, .02, stairG);
+  bx(.32, 4.25, .42, MAT.steelDark,  1.96, 2.12, .02, stairG);
+  bx(4.24, .34, .46, MAT.steelDark,  0, 4.08, .02, stairG);
+  for (const rz of [1.8, 3.6]) {
+    bx(.18, 4.2, .22, MAT.steelDark, -1.90, 2.1, rz, stairG);
+    bx(.18, 4.2, .22, MAT.steelDark,  1.90, 2.1, rz, stairG);
+    bx(3.9, .18, .22, MAT.steelDark,  0, 4.15, rz, stairG);
+  }
   for (let i = 0; i < 10; i++) {
     bx(3.7, .26, .48, MAT.steel, 0, .13 + i * .26, .45 + i * .44, stairG);
     bx(3.66, .04, .06, MAT.hazard, 0, .27 + i * .26, .23 + i * .44, stairG);
@@ -1394,11 +1865,54 @@ export function createLab(ctx) {
       cyl(.03, .03, 1.0, 6, MAT.steelDark, sx * 1.78, .65 + (sz - .4) * .55, sz, 0, 0, 0, stairG);
     }
   }
-  bx(3.9, 3.5, .14, MAT.warmGlow, 0, 2.9, 5.1, stairG);
-  const exitLight = new THREE.PointLight(0xffcf70, 5.8, 11, 1.9);
-  exitLight.position.set(0, 3.5, 2.8); stairG.add(exitLight);
-  const exitSign = new THREE.Mesh(new THREE.PlaneGeometry(1.9, .95), new THREE.MeshBasicMaterial({ map: makeExitSignTex() }));
-  exitSign.position.set(0, 4.35, -.25); exitSign.rotation.y = Math.PI; stairG.add(exitSign);
+  // Recessed concrete top bulkhead + heavy open steel hatch frame (NO flat beige void!)
+  bx(.72, 2.1, .55, MAT.hubWall, -1.62, 3.35, 4.88, stairG);
+  bx(.72, 2.1, .55, MAT.hubWall,  1.62, 3.35, 4.88, stairG);
+  bx(3.9, .58, .55, MAT.hubWall,  0, 4.16, 4.88, stairG);
+  bx(.22, 1.68, .36, MAT.blastArmor, -1.24, 3.30, 4.78, stairG);
+  bx(.22, 1.68, .36, MAT.blastArmor,  1.24, 3.30, 4.78, stairG);
+  bx(2.70, .22, .36, MAT.blastArmor,  0, 4.02, 4.78, stairG);
+  bx(2.70, .18, .36, MAT.diamondPlate, 0, 2.58, 4.78, stairG);
+  const hatchLid = new THREE.Mesh(new THREE.BoxGeometry(2.38, .14, 1.35), MAT.blastArmor);
+  hatchLid.position.set(0, 3.74, 4.14); hatchLid.rotation.x = -.32; stairG.add(hatchLid);
+  for (const hx of [-1.05, 1.05]) {
+    cyl(.032, .032, .92, 8, MAT.chrome, hx, 3.34, 4.46, .48, 0, 0, stairG);
+  }
+  const skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.42, 1.56), MAT.warmGlow);
+  skyPlane.position.set(0, 3.30, 5.18); skyPlane.rotation.y = Math.PI; stairG.add(skyPlane);
+
+  // 3 soft AdditiveBlending sunbeam planes angled down the stair treads
+  for (const [bx2, op, w] of [[0, .24, 2.3], [-.6, .15, 1.35], [.6, .15, 1.35]]) {
+    const bm = new THREE.MeshBasicMaterial({ map: sunbeamMap, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(w, 4.8), bm);
+    beam.position.set(bx2, 2.25, 2.95);
+    beam.rotation.x = -1.04;
+    stairG.add(beam);
+  }
+  const exitLight = new THREE.PointLight(0xffcb72, 2.1, 8.2, 2.35);
+  exitLight.position.set(0, 3.4, 3.5); stairG.add(exitLight);
+  bx(1.74, .82, .10, MAT.steelDark, 0, 3.78, -.22, stairG);
+  const exitSign = new THREE.Mesh(new THREE.PlaneGeometry(1.62, .72), new THREE.MeshBasicMaterial({ map: makeExitSignTex() }));
+  exitSign.position.set(0, 3.78, -.28); exitSign.rotation.y = Math.PI; stairG.add(exitSign);
+
+  // Dress flanking hub front walls (z = 11.5): pilasters, conduit runs, breaker panels, caged sconces & floor grime curb
+  for (const sx of [-1, 1]) {
+    for (const px of [3.3, 7.6]) {
+      bx(.46, ROOM_H, .38, MAT.steelDark, sx * px, ROOM_H / 2, 11.22);
+      bx(.54, .28, .44, MAT.steelRust, sx * px, .14, 11.22);
+    }
+    cyl(.045, .045, 7.8, 8, MAT.pipe, sx * 6.4, 3.45, 11.26, 0, 0, Math.PI / 2);
+    cyl(.032, .032, 7.8, 8, MAT.galvanized, sx * 6.4, 3.22, 11.26, 0, 0, Math.PI / 2);
+    cyl(.035, .035, 3.2, 8, MAT.pipeRust, sx * 5.2, 1.85, 11.26);
+    bx(.26, .26, .14, MAT.steelDark, sx * 5.2, 3.34, 11.24);
+    bx(.72, 1.05, .24, MAT.blastArmor, sx * 5.2, 1.65, 11.18);
+    bx(.58, .88, .04, MAT.steelDark, sx * 5.2, 1.65, 11.05);
+    bx(.22, .08, .04, MAT.hazard, sx * 5.2, 2.02, 11.03);
+    addWallSconce(sx * 2.85, 2.85, 11.22, Math.PI, MAT.amberLight);
+    bx(7.8, .18, .26, MAT.steelDark, sx * 6.4, .09, 11.15);
+  }
+  addWetPuddle(-2.8, 9.6, 1.1, .6);
+  addWetPuddle(3.2, 9.2, 1.0, .55);
 
   // Giant wall monitor screens (left & right walls, matching concept art)
   const scrL = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.5), new THREE.MeshBasicMaterial({ map: makeScreenTex(0) }));
@@ -1409,51 +1923,55 @@ export function createLab(ctx) {
   scrR.position.set(ROOM_W / 2 - .24, 2.95, -1.5); scrR.rotation.y = -Math.PI / 2; root.add(scrR);
   bx(.16, 2.7, 4.6, MAT.steelDark, ROOM_W / 2 - .14, 2.95, -1.5);
 
-  // Glass-front storage cabinets along left and right walls
-  function buildCabinet(x, z, rotY) {
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; root.add(g);
-    bx(2.8, 2.6, .1, MAT.cabFrame, 0, 1.3, -.32, g);
-    bx(2.8, .12, .75, MAT.cabFrame, 0, 2.55, 0, g);
-    bx(2.8, .16, .75, MAT.steelDark, 0, .08, 0, g);
-    bx(.12, 2.6, .75, MAT.cabFrame, -1.34, 1.3, 0, g);
-    bx(.12, 2.6, .75, MAT.cabFrame,  1.34, 1.3, 0, g);
-    bx(2.52, 2.32, .05, MAT.cabGlow, 0, 1.32, -.24, g);
-    for (let s = 0; s < 3; s++) {
-      const sy = .55 + s * .72;
-      bx(2.55, .06, .62, MAT.steel, 0, sy, .04, g);
-      for (let b = 0; b < 6; b++) {
-        const m = LIQ_MATS[(b + s * 2) % LIQ_MATS.length];
-        const jar = new THREE.Mesh(new THREE.CylinderGeometry(.07, .08, .28, 8), m);
-        jar.position.set(-1.0 + b * .4, sy + .17, .1); g.add(jar);
-      }
-    }
-    bx(2.6, 2.3, .04, MAT.glass, 0, 1.35, .36, g);
-    addSolidBox(x, z, rotY ? .85 : 2.8, rotY ? 2.8 : .85);
-    addContactShadow(x, z, rotY ? .9 : 2.8, rotY ? 2.8 : .9);
-  }
-  buildCabinet(-ROOM_W / 2 + .55, -6.5, Math.PI / 2);
-  buildCabinet(-ROOM_W / 2 + .55, -10.5, Math.PI / 2);
-  buildCabinet( ROOM_W / 2 - .55,  4.8, -Math.PI / 2);
-  buildCabinet( ROOM_W / 2 - .55, -8.5, -Math.PI / 2);
-
-  // ---------- reusable lab glassware & prop builders ----------
-  const flaskConeGeo = new THREE.ConeGeometry(.14, .28, 12);
-  const flaskNeckGeo = new THREE.CylinderGeometry(.04, .045, .14, 10);
-  const beakerGeo = new THREE.CylinderGeometry(.1, .1, .24, 12);
-  const tubeGeo = new THREE.CylinderGeometry(.026, .026, .24, 8);
-  const petriGeo = new THREE.CylinderGeometry(.11, .11, .035, 12);
+  // ---------- reusable lab glassware & prop builders (LatheGeometry Erlenmeyer flasks + clear glass + muted 40% fill!) ----------
+  const erlenGlassGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.125, 0.0),
+    new THREE.Vector2(0.138, 0.025),
+    new THREE.Vector2(0.044, 0.255),
+    new THREE.Vector2(0.044, 0.345),
+    new THREE.Vector2(0.056, 0.365),
+  ], 16);
+  const erlenLiqGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0.0, 0.008),
+    new THREE.Vector2(0.118, 0.008),
+    new THREE.Vector2(0.128, 0.026),
+    new THREE.Vector2(0.090, 0.128),
+    new THREE.Vector2(0.0, 0.128),
+  ], 14);
+  const erlenMenGeo = new THREE.CylinderGeometry(.090, .090, .006, 14);
+  const beakerGlassGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.088, 0.0),
+    new THREE.Vector2(0.094, 0.015),
+    new THREE.Vector2(0.094, 0.235),
+    new THREE.Vector2(0.102, 0.248),
+  ], 14);
+  const beakerLiqGeo = new THREE.CylinderGeometry(.084, .084, .102, 12);
+  const beakerMenGeo = new THREE.CylinderGeometry(.085, .085, .006, 12);
+  const tubeGlassGeo = new THREE.CylinderGeometry(.024, .024, .24, 10);
+  const tubeLiqGeo = new THREE.CylinderGeometry(.019, .019, .10, 8);
+  const petriGeo = new THREE.CylinderGeometry(.095, .095, .03, 12);
 
   function addFlask(parent, x, y, z, colorIdx, scale = 1) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(scale);
-    const liq = new THREE.Mesh(flaskConeGeo, LIQ_MATS[colorIdx % LIQ_MATS.length]);
-    liq.position.y = .14; g.add(liq);
-    const neck = new THREE.Mesh(flaskNeckGeo, MAT.glass);
-    neck.position.y = .31; g.add(neck);
+    const liq = new THREE.Mesh(erlenLiqGeo, LIQ_MATS[colorIdx % LIQ_MATS.length]);
+    g.add(liq);
+    const men = new THREE.Mesh(erlenMenGeo, MAT.meniscus);
+    men.position.y = .129; g.add(men);
+    const gl = new THREE.Mesh(erlenGlassGeo, MAT.glass);
+    g.add(gl);
     parent.add(g); return g;
   }
   function addBeaker(parent, x, y, z, colorIdx, scale = 1) {
-    const m = new THREE.Mesh(beakerGeo, LIQ_MATS[colorIdx % LIQ_MATS.length]);
-    m.position.set(x, y + .12 * scale, z); m.scale.setScalar(scale); parent.add(m); return m;
+    const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(scale);
+    const liq = new THREE.Mesh(beakerLiqGeo, LIQ_MATS[colorIdx % LIQ_MATS.length]);
+    liq.position.y = .058; g.add(liq);
+    const men = new THREE.Mesh(beakerMenGeo, MAT.meniscus);
+    men.position.y = .110; g.add(men);
+    const gl = new THREE.Mesh(beakerGlassGeo, MAT.glass);
+    g.add(gl);
+    parent.add(g); return g;
   }
   function addTestTubeRack(parent, x, y, z, rotY = 0) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY;
@@ -1462,11 +1980,54 @@ export function createLab(ctx) {
     bx(.04, .2, .16, MAT.steelDark, -.31, .1, 0, g);
     bx(.04, .2, .16, MAT.steelDark,  .31, .1, 0, g);
     for (let i = 0; i < 6; i++) {
-      const tb = new THREE.Mesh(tubeGeo, LIQ_MATS[i % LIQ_MATS.length]);
-      tb.position.set(-.22 + i * .088, .15, 0); g.add(tb);
+      const tx = -.22 + i * .088;
+      const fill = .75 + (i % 3) * .22;
+      const liq = new THREE.Mesh(tubeLiqGeo, LIQ_MATS[i % LIQ_MATS.length]);
+      liq.scale.y = fill; liq.position.set(tx, .045 + .05 * fill, 0); g.add(liq);
+      const gl = new THREE.Mesh(tubeGlassGeo, MAT.glass);
+      gl.position.set(tx, .16, 0); g.add(gl);
+      if (i % 2 === 0) {
+        cyl(.022, .018, .035, 8, MAT.rubberGasket, tx, .285, 0, 0, 0, 0, g);
+      }
     }
     parent.add(g);
   }
+
+  // Dark-interior glass-front storage cabinets with recessed shelves, dark teal under-shelf LEDs & diagonal-streak glass doors (underground-lab.jpg!)
+  function buildCabinet(x, z, rotY) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; root.add(g);
+    bx(2.8, 2.6, .10, MAT.cabFrame, 0, 1.3, -.32, g);
+    bx(2.8, .12, .76, MAT.cabFrame, 0, 2.55, 0, g);
+    bx(2.8, .18, .76, MAT.steelDark, 0, .09, 0, g);
+    bx(.12, 2.6, .76, MAT.cabFrame, -1.34, 1.3, 0, g);
+    bx(.12, 2.6, .76, MAT.cabFrame,  1.34, 1.3, 0, g);
+    bx(2.54, 2.34, .05, MAT.cabInterior, 0, 1.32, -.24, g);
+    bx(2.42, .025, .04, MAT.cabLed, 0, 2.47, -.12, g);
+    for (let s = 0; s < 3; s++) {
+      const sy = .56 + s * .66;
+      bx(2.52, .05, .56, MAT.steelDark, 0, sy, -.02, g);
+      bx(2.40, .022, .035, MAT.cabLed, 0, sy - .035, -.14, g);
+      for (let b = 0; b < 6; b++) {
+        const bx2 = -1.0 + b * .40;
+        if ((b + s) % 2 === 0) addSealedJar(g, bx2, sy + .025, .04, (b + s) % 3 === 0, .72);
+        else addFlask(g, bx2, sy + .025, .04, b + s * 2, .78);
+      }
+    }
+    bx(.06, 2.34, .05, MAT.cabFrame, 0, 1.34, .36, g);
+    const doorL = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 2.30), MAT.cabGlass);
+    doorL.position.set(-.65, 1.34, .37); g.add(doorL);
+    const doorR = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 2.30), MAT.cabGlass);
+    doorR.position.set( .65, 1.34, .37); g.add(doorR);
+    bx(.028, .36, .04, MAT.chrome, -.08, 1.34, .40, g);
+    bx(.028, .36, .04, MAT.chrome,  .08, 1.34, .40, g);
+
+    addSolidBox(x, z, rotY ? .85 : 2.8, rotY ? 2.8 : .85);
+    addContactShadow(x, z, rotY ? .9 : 2.8, rotY ? 2.8 : .9);
+  }
+  buildCabinet(-ROOM_W / 2 + .55, -6.5, Math.PI / 2);
+  buildCabinet(-ROOM_W / 2 + .55, -10.5, Math.PI / 2);
+  buildCabinet( ROOM_W / 2 - .55,  4.8, -Math.PI / 2);
+  buildCabinet( ROOM_W / 2 - .55, -8.5, -Math.PI / 2);
   function addPetriTray(parent, x, y, z, rotY = 0) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY;
     bx(.96, .04, .72, MAT.tray, 0, .02, 0, g);
@@ -1674,8 +2235,8 @@ export function createLab(ctx) {
       controls.snapBehind(hero.heading);
       controls.tPitch = controls.pitch = .24;
       placeCrewInLab();
-      const pl = $('#place');
-      if (pl) { pl.textContent = placeName(); pl.classList.add('on'); }
+      lastPlaceName = '';
+      showPlaceToast(placeName());
       setTimeout(() => {
         fade.classList.remove('on');
         transitioning = false;
@@ -2118,6 +2679,15 @@ export function createLab(ctx) {
       const sc = 1.7 + .25 * Math.sin(t * .9 + s.position.x);
       s.scale.set(sc * 1.25, sc, 1);
     }
+    for (const ws of waterStreaks) {
+      const cy = (t * 2.1 + ws.phase) % 1;
+      ws.sp.position.y = ws.baseY - cy * .28;
+      ws.sp.material.opacity = .24 + Math.sin(cy * Math.PI) * .18;
+    }
+    if (vaultBSpecimen) {
+      vaultBSpecimen.position.y = 1.50 + Math.sin(t * 1.4) * .045;
+      vaultBSpecimen.rotation.y = t * .35;
+    }
     for (const b of blinkLights) {
       b.material.emissiveIntensity = (Math.sin(t * 5) > 0) ? 2.8 : 0.25;
     }
@@ -2197,8 +2767,7 @@ export function createLab(ctx) {
       deconPlayed = true;
       Voice.play('lab_decon');
     }
-    const pl = $('#place');
-    if (pl) { pl.textContent = pname; pl.classList.add('on'); }
+    showPlaceToast(pname);
   }
 
   return {
