@@ -101,7 +101,7 @@ async function boot() {
     const D = SITES.dock, dz = landmarks.dock.z0 - 1;
     hero.place(D.x, dz, Math.PI);
     for (const f of FRIENDS) {
-      const w = new Walker('daniel', f.suit, { james: { hair: 0x2a211c, style: 'short', beard: 0x2e241d }, michael: { hair: 0x8a8a86, style: 'short', beard: 0x8f8f8a }, nathan: { hair: 0x1d1712, style: 'crop', beard: 0x241c16 }, pip: { hair: 0xb5763a, style: 'swept' } }[f.id]); w.place(D.x + f.dx, dz + f.dz, 0); w.info = f; w.n = 0; friends.push(w);
+      const w = new Walker('eli', f.suit, { james: { hair: 0x2a211c, style: 'short', beard: 0x2e241d }, michael: { hair: 0x8a8a86, style: 'short', beard: 0x8f8f8a }, nathan: { hair: 0x1d1712, style: 'crop', beard: 0x241c16 }, pip: { hair: 0xb5763a, style: 'swept' } }[f.id]); w.place(D.x + f.dx, dz + f.dz, 0); w.info = f; w.n = 0; friends.push(w);
     }
     // beacons + cues at landmarks
     const bc = { camp: 0xffc23a, ruins: 0xbfe3ff, bunker: 0xffe27a, charlie: 0xff7a5a, facility: 0xc8f0a0, dock: 0xffffff };
