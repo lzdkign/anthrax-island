@@ -61,10 +61,10 @@ function groundY(x, z) {
 function onDock(x, z) { const d = landmarks.dock; return Math.abs(x - SITES.dock.x) < 1.6 && z > d.z0 - 3 && z < d.end + 1; }
 
 const FRIENDS = [
-  { id: 'james',   name: 'James',   suit: 'olive',  card: 'assets/concepts/card-moss.jpg',  dx: -2.6, dz: -3.1, lines: ['james_g1', 'james_g2'] },
-  { id: 'michael', name: 'Michael', suit: 'white',  card: 'assets/concepts/card-beep.jpg',  dx:  2.6, dz: -3.1, lines: ['michael_g1', 'michael_g2'] },
-  { id: 'nathan',  name: 'Nathan',  suit: 'orange', card: 'assets/concepts/card-scout.jpg', dx: -1.9, dz: -5.5, lines: ['nathan_g1', 'nathan_g2'] },
-  { id: 'pip',     name: 'Pip',     suit: 'blue',   card: 'assets/concepts/card-pip.jpg',   dx:  1.9, dz: -5.5, lines: ['pip_g1', 'pip_g2'] },
+  { id: 'james',   name: 'James',   suit: 'gp5_james',  card: 'assets/concepts/card-moss.jpg',  dx: -2.6, dz: -3.1, lines: ['james_g1', 'james_g2'] },
+  { id: 'michael', name: 'Michael', suit: 'gp5_michael',  card: 'assets/concepts/card-beep.jpg',  dx:  2.6, dz: -3.1, lines: ['michael_g1', 'michael_g2'] },
+  { id: 'nathan',  name: 'Nathan',  suit: 'gp5_nathan', card: 'assets/concepts/card-scout.jpg', dx: -1.9, dz: -5.5, lines: ['nathan_g1', 'nathan_g2'] },
+  { id: 'pip',     name: 'Pip',     suit: 'gp5_pip',   card: 'assets/concepts/card-pip.jpg',   dx:  1.9, dz: -5.5, lines: ['pip_g1', 'pip_g2'] },
 ];
 
 // ---------- cues: tappable signs / props with spoken lines + picture bubble ----------

@@ -497,3 +497,101 @@ DRESS.blue   = (f) => sealedSuit(f, ISLAND_SUITS.blue.col,   { tank: true });
 DRESS.white  = (f) => sealedSuit(f, ISLAND_SUITS.white.col,  { tank: true, stripe: 0xe0641c, patch: 0xe0641c });
 DRESS.olive  = (f) => sealedSuit(f, ISLAND_SUITS.olive.col,  { tank: true, rough: .74 });
 DRESS.orange = (f) => sealedSuit(f, ISLAND_SUITS.orange.col, { tank: true, stripe: 0x22303c, patch: 0x22303c });
+
+// ---------- Crew friends: slim white Tyvek coverall + Soviet GP-5 (ShM-62) helmet-mask ----------
+// Form-fitting pale grey-olive rubber hood that covers the whole head (no hair/beard visible), twin round
+// chrome-bezel eyepieces, ribbed snout with the grey exhale-valve housing, and the olive-drab filter canister
+// screwed into the bottom of the snout under the chin.
+let _gp5g = null;
+function gp5Glass() { return _gp5g || (_gp5g = new THREE.MeshBasicMaterial({ color: 0x1a2226 })); }
+function gp5Mask(a) {
+  const g = new THREE.Group(), R = a.R, C = a.C;
+  const rub = M.rubber(0x8c9084, .52);
+  const rubDk = M.rubber(0x767b6f, .56);
+  const chrome = M.metal(0xa4a8ab, .32);
+  const steel = M.metal(0x8d918c, .42);
+  const olive = M.paint(0x4b563c, .48, .35);
+  const oliveDk = M.paint(0x3b452f, .52, .3);
+  const cx = C.x, cy = C.y + R * .02, cz = C.z - R * .08;
+  const sx = R * 1.15, sy = R * 1.24, sz = R * 1.24; // large enough that the skull/ears never poke through the back
+  // helmet-mask shell hugging the skull
+  const helm = mesh(new THREE.SphereGeometry(1, 40, 30), rub, cx, cy, cz); helm.scale.set(sx, sy, sz); g.add(helm);
+  // neck skirt flaring slightly down to the collar
+  const neck = mesh(new THREE.CylinderGeometry(R * .80, R * .98, R * .78, 32, 1, true), rub, cx, C.y - R * 1.02, cz + R * .02); g.add(neck);
+  const hem = mesh(new THREE.TorusGeometry(R * .98, R * .035, 8, 32), rubDk, cx, C.y - R * 1.40, cz + R * .02); hem.rotation.x = Math.PI / 2; g.add(hem);
+  // molded seam running over the crown and down the back (ShM-62 mould line)
+  const seamPts = [];
+  for (let i = 0; i <= 24; i++) { const t = -Math.PI * .08 + (Math.PI * 1.02) * i / 24; seamPts.push(V3(cx, cy + Math.cos(t) * sy * 1.005, cz - Math.sin(t) * sz * 1.005)); }
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seamPts), 32, R * .018, 6), rubDk));
+  // subtle brow ridge above the eyepieces
+  const brow = mesh(new THREE.TorusGeometry(R * .62, R * .035, 8, 28, Math.PI * .9), rubDk, cx, cy + R * .40, cz + sz * .70); brow.rotation.z = Math.PI * .05; brow.scale.set(1.1, .55, 1); g.add(brow);
+
+  // point on the helmet surface along a direction from its centre
+  const surf = (dx, dy, dz, k = 1) => { const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; return V3(cx + dx * sx * k, cy + dy * sy * k, cz + dz * sz * k); };
+  const eyeY = a.F.y + R * .20;
+  for (const s of [-1, 1]) {
+    const p = surf(s * R * .40, eyeY - cy, R * 1.0, .985);
+    const n = V3((p.x - cx) / (sx * sx), (p.y - cy) / (sy * sy), (p.z - cz) / (sz * sz)).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), n);
+    const put = (o, d) => { o.quaternion.copy(q); o.position.copy(p).addScaledVector(n, d); g.add(o); return o; };
+    // recessed rubber socket, chrome bezel ring, dark reflective glass, thin inner retaining ring
+    put(mesh(new THREE.CylinderGeometry(R * .30, R * .33, R * .10, 28), rubDk), -R * .03).rotateX(Math.PI / 2);
+    put(mesh(new THREE.TorusGeometry(R * .265, R * .045, 10, 32), chrome), R * .025);
+    put(mesh(new THREE.CircleGeometry(R * .25, 32), gp5Glass()), R * .012);
+    put(mesh(new THREE.TorusGeometry(R * .225, R * .012, 6, 28), steel), R * .02);
+  }
+
+  // snout: ribbed rubber nose/mouth piece flowing into the grey metal valve housing
+  const fy = a.F.y, nz = cz + sz;
+  const snout = mesh(new THREE.SphereGeometry(1, 24, 16), rub, cx, fy - R * .36, nz - R * .30); snout.scale.set(R * .46, R * .40, R * .52); g.add(snout);
+  for (let i = 0; i < 3; i++) { const rb = mesh(new THREE.TorusGeometry(R * (.30 - i * .02), R * .018, 6, 24), rubDk, cx, fy - R * .30 - i * R * .07, nz + R * (.02 + i * .05)); rb.rotation.x = .35; rb.scale.y = .8; g.add(rb); }
+  const house = mesh(new THREE.CylinderGeometry(R * .27, R * .29, R * .34, 28), steel, cx, fy - R * .58, nz + R * .20); house.rotation.x = Math.PI / 2 - .25; g.add(house);
+  const houseRim = mesh(new THREE.TorusGeometry(R * .28, R * .03, 8, 28), chrome, cx, fy - R * .62, nz + R * .36); houseRim.rotation.x = -.25; g.add(houseRim);
+  const cap = mesh(new THREE.CylinderGeometry(R * .25, R * .25, R * .05, 28), M.paint(0xa7aaa4, .45, .3), cx, fy - R * .63, nz + R * .39); cap.rotation.x = Math.PI / 2 - .25; g.add(cap);
+  for (let i = -2; i <= 2; i++) { const sl = mesh(new THREE.BoxGeometry(R * .36, R * .018, R * .012), M.paint(0x4a4d49, .6, .2), cx, fy - R * .63 + i * R * .075, nz + R * .42); sl.rotation.x = -.25; g.add(sl); }
+  // threaded connector + olive filter canister hanging straight down under the chin
+  const conn = mesh(new THREE.CylinderGeometry(R * .17, R * .17, R * .22, 20), steel, cx, fy - R * .80, nz + R * .16); g.add(conn);
+  const canY = fy - R * 1.12, canZ = nz + R * .16;
+  const can = mesh(new THREE.CylinderGeometry(R * .40, R * .40, R * .50, 32), olive, cx, canY, canZ); g.add(can);
+  const canTop = mesh(new THREE.CylinderGeometry(R * .30, R * .40, R * .08, 32), olive, cx, canY + R * .28, canZ); g.add(canTop);
+  const canBot = mesh(new THREE.CylinderGeometry(R * .40, R * .37, R * .05, 32), oliveDk, cx, canY - R * .27, canZ); g.add(canBot);
+  for (const yy of [-.12, .02, .16]) { const rb = mesh(new THREE.TorusGeometry(R * .405, R * .018, 6, 32), oliveDk, cx, canY + R * yy, canZ); rb.rotation.x = Math.PI / 2; g.add(rb); }
+  const intake = mesh(new THREE.CylinderGeometry(R * .13, R * .13, R * .02, 20), M.paint(0x14160f, .8), cx, canY - R * .30, canZ); g.add(intake);
+  return g;
+}
+
+function tyvekGp5(f, badge = null) {
+  const mat = M.tyvek(0xeeefe9);
+  f.shell(['clothes'], ['body', 'upper', 'fore', 'leg'], .009, mat, 'GP1', { fore: .008 }, 3);
+  f.shell(['body'], ['upper', 'fore', 'leg', 'body', 'neck'], .011, mat, 'GP2', { fore: .009, neck: .014 }, 3);
+  f.shell(['body'], ['hand'], .006, M.rubber(0x23262a, .6), 'GP3');
+  f.boots(M.rubber(0x1d1f22, .7), 'GP', .012);
+  f.gear('head', gp5Mask(f.a));
+  const J = f.rig.J, k = f.a.k;
+  const elastic = M.cotton(0xdcdcd4);
+  // simple elastic wrist & ankle cuffs
+  for (const s of ['L', 'R']) {
+    const el = J['el' + s], wr = J['wr' + s];
+    const d = V3(wr.x - el.x, wr.y - el.y, wr.z - el.z);
+    const c = mesh(new THREE.CylinderGeometry(.040 * k, .041 * k, .030 * k, 16, 1, true), elastic, wr.x - d.x * .10, wr.y - d.y * .10, wr.z - d.z * .10);
+    c.quaternion.setFromUnitVectors(V3(0, 1, 0), d.clone().normalize()); f.gear('wr' + s, c);
+    const kn = J['kn' + s], an = J['an' + s];
+    const ld = V3(an.x - kn.x, an.y - kn.y, an.z - kn.z);
+    const ac = mesh(new THREE.CylinderGeometry(.058 * k, .060 * k, .032 * k, 16, 1, true), elastic, an.x - ld.x * .22, an.y - ld.y * .22, an.z - ld.z * .22);
+    ac.quaternion.setFromUnitVectors(V3(0, 1, 0), ld.clone().normalize()); f.gear('kn' + s, ac);
+  }
+  // clean front zipper seam from collar to crotch
+  const front = J.chest.z + .098 * k + .012;
+  const zipTop = J.neck.y - .005 * k, zipBot = J.pelvis.y - .10 * k;
+  f.gear('chest', mesh(new THREE.BoxGeometry(.012 * k, zipTop - zipBot, .006 * k), M.paint(0xc9c9c1, .8), J.chest.x, (zipTop + zipBot) / 2, front));
+  f.gear('chest', mesh(new THREE.BoxGeometry(.004 * k, zipTop - zipBot, .007 * k), M.paint(0x9a9a92, .7), J.chest.x, (zipTop + zipBot) / 2, front + .001 * k));
+  f.gear('chest', mesh(new THREE.BoxGeometry(.014 * k, .022 * k, .008 * k), M.metal(0xa0a3a6, .4), J.chest.x, zipTop - .03 * k, front + .003 * k));
+  // tiny coloured chest ID patch so each friend stays distinguishable (very subtle)
+  if (badge) f.gear('chest', mesh(new THREE.BoxGeometry(.040 * k, .026 * k, .006 * k), M.paint(badge, .8), J.chest.x + .060 * k, J.chest.y + .02 * k, front + .002 * k));
+  return { hide: ['clothes', 'shoes', 'hair'] };
+}
+DRESS.gp5 = (f) => tyvekGp5(f, null);
+DRESS.gp5_james = (f) => tyvekGp5(f, 0x5f6b34);
+DRESS.gp5_michael = (f) => tyvekGp5(f, 0x6d7f8c);
+DRESS.gp5_nathan = (f) => tyvekGp5(f, 0xb5652f);
+DRESS.gp5_pip = (f) => tyvekGp5(f, 0x2f6fa8);
