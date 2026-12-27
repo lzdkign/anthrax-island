@@ -122,7 +122,7 @@ export function buildRaft() {
   const floorM = std({ color: 0x3b3a33, roughness: .85, map: tx('rubber', 'c', 2) });
   const grey = std({ color: 0x8d9092, roughness: .5, metalness: .4 });
   const black = std({ color: 0x151617, roughness: .6 });
-  const TR = .34, HX = .92, HZ = 1.55;
+  const TR = .39, HX = 1.02, HZ = 1.82;
   // side tubes
   for (const sx of [-1, 1]) {
     const t = cyl(TR, TR * .92, HZ * 2 - .2, tubeM, 20); t.rotation.x = Math.PI / 2; t.position.set(sx * HX, .2, -.15); g.add(t);
@@ -236,14 +236,43 @@ function dressATV(g, C) {
   // mud caked on lower chassis sides
   const mudMat = std({ color: 0x5a4630, roughness: 1 });
   for (const sx of [-1, 1]) { const mc = box(.02, .16, 2.6, mudMat, .005); mc.position.set(sx * .86, .52, -.1); g.add(mc); }
+  // front & rear tubular steel utility racks + skid plate + panel break seams + headlights/taillights
+  const rackM = std({ color: 0x202224, roughness: .48, metalness: .65 });
+  // Front hood cargo rack
+  for (const sx of [-1, 1]) g.add(tube([sx * .66, 1.16, 1.56], [sx * .66, 1.16, .84], .018, rackM));
+  for (const fz of [.84, 1.2, 1.56]) g.add(tube([-.66, 1.16, fz], [.66, 1.16, fz], .018, rackM));
+  for (const sx of [-1, 1]) for (const fz of [.9, 1.5]) g.add(tube([sx * .62, 1.06, fz], [sx * .66, 1.16, fz], .016, rackM));
+  // Rear roof/bed utility rack rails
+  for (const sx of [-1, 1]) g.add(tube([sx * .74, 1.48, -1.64], [sx * .74, 1.48, -.82], .02, rackM));
+  g.add(tube([-.74, 1.48, -1.64], [.74, 1.48, -1.64], .02, rackM));
+  // Body panel seam breaks & hood louver vents
+  const seamM = std({ color: 0x161816, roughness: .85 });
+  for (const sx of [-1, 1]) {
+    const ps = box(.016, .34, .025, seamM, .003); ps.position.set(sx * .82, .96, .74); g.add(ps);
+    const ps2 = box(.016, .36, .025, seamM, .003); ps2.position.set(sx * .82, .98, -.78); g.add(ps2);
+  }
+  for (let i = 0; i < 4; i++) { const lv = box(.52, .016, .035, seamM, .003); lv.position.set(0, 1.14, .92 + i * .12); g.add(lv); }
+  // Front aluminum skid plate
+  const skid = box(.92, .04, .58, std({ color: 0x7c8286, roughness: .42, metalness: .7 }), .01);
+  skid.position.set(0, .44, 1.58); skid.rotation.x = -.48; g.add(skid);
+  // Warm headlights + red taillights
+  const hlM = std({ color: 0xfff3d0, emissive: 0xffd888, emissiveIntensity: 1.1, roughness: .15 });
+  const tlM = std({ color: 0xb81d18, emissive: 0x6e0a08, emissiveIntensity: .9, roughness: .25 });
+  for (const sx of [-1, 1]) {
+    const hl = box(.22, .12, .05, hlM, .02); hl.position.set(sx * .52, .94, 1.68); g.add(hl);
+    const tl = box(.20, .09, .05, tlM, .015); tl.position.set(sx * .62, 1.04, -1.68); g.add(tl);
+  }
   // rear cargo: strapped duffel + sample case in the bed beside the rear seat
   const duff = new THREE.Mesh(new THREE.CapsuleGeometry(.17, .42, 6, 12), std({ color: 0x5d5636, roughness: .9, map: tx('canvas', 'c', 2) })); duff.rotation.z = Math.PI / 2; duff.position.set(-.5, 1.24, -1.36); duff.castShadow = true; g.add(duff);
 }
 function dressRaft(g, C) {
   const { TR, HX, HZ } = C;
-  // light grey hypalon tubes (weathered) instead of black rubber
-  const hyp = splatterTex('#b9b8b1', ['rgba(90,90,86,.25)', 'rgba(60,70,60,.18)', 'rgba(230,230,225,.25)'], 500, 5);
-  C.tubeM.color.set(0xffffff); C.tubeM.map = hyp; C.tubeM.roughness = .55; C.tubeM.clearcoat = .25; C.tubeM.needsUpdate = true;
+  // dark charcoal-slate inflated hypalon pontoon tubes (high contrast against North Atlantic water)
+  const hyp = splatterTex('#2b3137', ['rgba(68,76,84,.28)', 'rgba(18,22,26,.35)', 'rgba(185,192,196,.12)'], 520, 5);
+  C.tubeM.color.set(0xffffff); C.tubeM.map = hyp; C.tubeM.roughness = .52; C.tubeM.clearcoat = .22; C.tubeM.needsUpdate = true;
+  // Smooth rounded bow collar joining port & starboard pontoons
+  const bowArc = new THREE.Mesh(new THREE.TorusGeometry(HX * .88, TR * .92, 12, 24, Math.PI), C.tubeM);
+  bowArc.rotation.x = Math.PI / 2; bowArc.position.set(0, .32, HZ - .12); g.add(bowArc);
   const strake = std({ color: 0x2a2c2e, roughness: .7 });
   const ropeM = std({ color: 0xd8d0b4, roughness: 1 });
   const fib = splatterTex('#d9dbd8', ['rgba(120,120,110,.18)', 'rgba(80,90,80,.12)'], 300, 9);

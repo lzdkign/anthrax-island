@@ -201,7 +201,8 @@ function placeBubble() {
   const p = bubTarget.clone(); p.y += 1.75; p.project(camera);
   // keep the whole bubble on screen (was clipped off the left edge when the speaker stood near the screen edge)
   let sx = (p.x * .5 + .5) * innerWidth, sy = (-p.y * .5 + .5) * innerHeight;
-  const bw = bub.offsetWidth / 2; sx = Math.min(Math.max(sx, bw + 6), innerWidth - bw - 6); sy = Math.min(Math.max(sy, bub.offsetHeight + 6), innerHeight - 6);
+  const bw = bub.offsetWidth / 2, topSafe = (innerHeight < 500 || innerWidth < 900) ? 84 : 104;
+  sx = Math.min(Math.max(sx, bw + 10), innerWidth - bw - 10); sy = Math.min(Math.max(sy, topSafe + bub.offsetHeight), innerHeight - 16);
   bub.style.left = sx + 'px'; bub.style.top = sy + 'px';
   if (bubT <= 0 || p.z > 1) { bub.classList.remove('on'); bubTarget = null; }
 }
@@ -240,7 +241,7 @@ function update(dt) {
   if (sea) sea.uni.uTime.value = t;
   if (nature) nature.update(dt);
   if (surf) surf.uni.uTime.value = t;
-  if (sea && sea.uni.uHor && v3) { const nk = v3.debug().nightK; sea.uni.uNight.value = nk; if (surf) surf.uni.uNight.value = nk; if (mountains) { mountains.uni.uNight.value = nk; mountains.uni.uHaze.value.copy(scene.fog.color); } if (v3.skyColors) { sea.uni.uHor.value.copy(v3.skyColors().hor); sea.uni.uZen.value.copy(v3.skyColors().zen); } }
+  if (sea && sea.uni.uHor && v3) { const nk = v3.debug().nightK; sea.uni.uNight.value = nk; if (surf) surf.uni.uNight.value = nk; if (mountains) { mountains.uni.uNight.value = nk; mountains.uni.uHaze.value.copy(scene.fog.color); } if (v3.skyColors) { sea.uni.uHor.value.copy(v3.skyColors().hor); sea.uni.uZen.value.copy(v3.skyColors().zen); } if (light && light.sun && sea.uni.uSunDir) { sea.uni.uSunDir.value.copy(light.sun.position).sub(light.sun.target.position).normalize(); sea.uni.uSunCol.value.copy(light.sun.color); } }
   for (const a of (landmarks ? landmarks.anim : [])) a(t);
   for (const b of Object.values(beacons)) { b.ring.scale.setScalar(1 + .12 * Math.sin(t * 2.2)); b.ring.material.opacity = .55 + .25 * Math.sin(t * 2.2); }
   if (started && phase === 'play' && v2 && v2.mode() !== 'foot') {

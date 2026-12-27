@@ -335,8 +335,8 @@ export function createV4(ctx) {
   const spoilGeo = new THREE.RingGeometry(.6, .98, 26);
   const spoilMat = new THREE.MeshStandardMaterial({ color: 0x4a3a26, roughness: 1, transparent: true, opacity: .85, depthWrite: false });
   const ringGeo = new THREE.RingGeometry(.78, 1.02, 28);
-  const ringMatA = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false });
-  const ringMatB = new THREE.MeshBasicMaterial({ color: 0x4fe0d0, transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false });
+  const ringMatA = new THREE.MeshBasicMaterial({ color: 0xd9b85a, transparent: true, opacity: .24, side: THREE.DoubleSide, depthWrite: false });
+  const ringMatB = new THREE.MeshBasicMaterial({ color: 0x8cc8b8, transparent: true, opacity: .24, side: THREE.DoubleSide, depthWrite: false });
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,240,170,.9)'); r.addColorStop(.45, 'rgba(255,220,110,.35)'); r.addColorStop(1, 'rgba(255,210,90,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const spriteCache = {};
   function iconSprite(id) {
@@ -354,9 +354,20 @@ export function createV4(ctx) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.name = 'find-' + i;
     let mound = null, prop = null;
     if (kind === 'dig') {
-      mound = new THREE.Mesh(moundGeo, moundMat); mound.scale.set(1, 1, 1); mound.receiveShadow = true; mound.castShadow = true; g.add(mound);
-      // spoil ring of scattered soil around the heap
-      const spoil = new THREE.Mesh(spoilGeo, spoilMat); spoil.rotation.x = -Math.PI / 2; spoil.position.y = .015; g.add(spoil);
+      mound = new THREE.Mesh(moundGeo, moundMat); mound.scale.set(1.18, 1.48, 1.18); mound.receiveShadow = true; mound.castShadow = true; g.add(mound);
+      // 3D ring of scattered soil clods & coastal stones around the disturbed-earth mound (replaces flat brown disc)
+      const spoil = new THREE.Group();
+      for (let sk = 0; sk < 14; sk++) {
+        const sa = (sk / 14) * 6.28 + i * .5;
+        const sr = .58 + (sk % 3) * .14;
+        const stone = new THREE.Mesh(clodGeo, sk % 2 === 0 ? pebbleMat : clodMat);
+        const ss = .7 + (sk % 4) * .32;
+        stone.scale.set(ss, ss * .58, ss * .9);
+        stone.position.set(Math.cos(sa) * sr, .035, Math.sin(sa) * sr);
+        stone.rotation.set(sk * .7, sa, sk * .4);
+        stone.castShadow = true; spoil.add(stone);
+      }
+      g.add(spoil);
       let cs = i * 17 + 3; const cr = () => { cs = (cs * 1664525 + 1013904223) >>> 0; return cs / 4294967296; };
       for (let k = 0; k < 11; k++) {
         const a = cr() * 6.28, rr2 = .25 + cr() * .62;

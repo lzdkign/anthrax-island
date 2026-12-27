@@ -255,141 +255,226 @@ export class Figure {
 }
 export { DRESS };
 
-// ---------- Anthrax Island sealed suits (clear hood window, kids' faces visible, concept colours) ----------
-function clearHood(a, mat, trim = 0x23262a) {
-  const g = new THREE.Group(), R = a.R, C = a.C.clone().add(V3(0, R * .04, -R * .05));
-  const sc = [R * 1.12, R * 1.3, R * 1.2];
-  windowSphere(g, C, sc, .84, .52, 2.08, Math.PI * .8, mat, M.visor(.2));
-  // black rubber seal around the window
-  const rim = mesh(new THREE.TorusGeometry(R * .8, R * .075, 8, 36), M.rubber(trim, .45));
-  rim.scale.set(1.0, 1.08, 1); rim.position.set(C.x, C.y - R * .02, C.z + R * 1.02); g.add(rim);
-  // collar / neck seal
-  const col = mesh(new THREE.CylinderGeometry(R * .98, R * 1.2, R * .42, 28, 1, true), M.rubber(trim, .5)); col.position.set(C.x, C.y - R * 1.22, C.z - R * .04); g.add(col);
+
+// ---------- Anthrax Island sealed field suits (Rebuild Pass 2) ----------
+// Naturally seated draped hood + shoulder mantle, clear curved polycarbonate visor,
+// snug taped cuffs, sculpted gloves & lugged field boots, and readable faces inside.
+function clearHood(a, mat, trim = 0x222528) {
+  const g = new THREE.Group(), R = a.R, C = a.C.clone().add(V3(0, R * .03, -R * .08));
+  const sc = [R * 1.15, R * 1.24, R * 1.22];
+  // Outer hood shell with wide curved face opening + crystal-clear visor
+  windowSphere(g, C, sc, .82, .56, 2.04, Math.PI * .84, mat, M.visor(.14));
+  // Thin molded rubber gasket seated flush around the face-shield opening
+  const rim = mesh(new THREE.TorusGeometry(R * .74, R * .042, 10, 36), M.rubber(trim, .5));
+  rim.scale.set(1.02, 1.06, .75);
+  rim.position.set(C.x, C.y - R * .03, C.z + R * .98);
+  g.add(rim);
+  // Snug rounded hood-to-shoulder collar (seats smoothly onto shoulders without stiff flaring)
+  const mantle = mesh(new THREE.CylinderGeometry(R * .94, R * 1.20, R * .36, 24, 1, true), mat);
+  mantle.scale.set(1.10, 1.0, .94);
+  mantle.position.set(C.x, C.y - R * 1.12, C.z - R * .02);
+  g.add(mantle);
+  // Subtle dark neck-seam trim ring at base of hood
+  const seam = mesh(new THREE.TorusGeometry(R * 1.02, R * .036, 8, 28), M.rubber(trim, .55));
+  seam.rotation.x = Math.PI / 2;
+  seam.scale.set(1.12, .92, 1);
+  seam.position.set(C.x, C.y - R * 1.02, C.z + R * .02);
+  g.add(seam);
   return g;
 }
+
 function backpackTank(a, J, col = 0xb9bcc0) {
-  const g = new THREE.Group(), k = a.k, x = J.chest.x, y = J.chest.y - .02 * k, z = a.backZ - .09 * k;
-  g.add(mesh(new THREE.CapsuleGeometry(.078 * k, .34 * k, 8, 20), M.metal(col, .38), x, y, z));
-  g.add(mesh(new THREE.CylinderGeometry(.028 * k, .028 * k, .05 * k, 12), M.metal(0x777777, .3), x, y - .25 * k, z));
-  for (const sx of [-1, 1]) { const s = mesh(new THREE.BoxGeometry(.035 * k, .34 * k, .02 * k), M.rubber(0x1b1b1b, .7), x + sx * .085 * k, J.chest.y - .0 * k, J.chest.z + .1 * k); g.add(s); }
+  const g = new THREE.Group(), k = a.k, x = J.chest.x, y = J.chest.y - .02 * k, z = a.backZ - .085 * k;
+  g.add(mesh(new THREE.BoxGeometry(.18 * k, .38 * k, .025 * k), M.rubber(0x1b1d20, .65), x, y, a.backZ - .02 * k));
+  g.add(mesh(new THREE.CapsuleGeometry(.072 * k, .32 * k, 8, 20), M.metal(col, .36), x, y, z));
+  g.add(mesh(new THREE.CylinderGeometry(.026 * k, .026 * k, .05 * k, 12), M.metal(0x6e7276, .35), x, y - .23 * k, z));
+  const st1 = mesh(new THREE.TorusGeometry(.074 * k, .01 * k, 6, 18), M.rubber(0x1a1c1e, .7), x, y + .08 * k, z); st1.rotation.x = Math.PI / 2; g.add(st1);
+  const st2 = mesh(new THREE.TorusGeometry(.074 * k, .01 * k, 6, 18), M.rubber(0x1a1c1e, .7), x, y - .08 * k, z); st2.rotation.x = Math.PI / 2; g.add(st2);
   return g;
 }
+
 function tankHose(a, J) {
   const g = new THREE.Group(), k = a.k;
-  const p0 = V3(J.chest.x + .05 * k, J.chest.y + .2 * k, a.backZ - .1 * k);
-  const p1 = V3(J.chest.x + .15 * k, a.C.y - a.R * 1.3, a.C.z - a.R * .9);
-  const p2 = V3(a.C.x + a.R * .7, a.C.y - a.R * 1.15, a.C.z - a.R * .2);
-  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p1, p2]), 24, .014 * k, 8), M.rubber(0x151515, .5)));
+  const p0 = V3(J.chest.x + .05 * k, J.chest.y + .18 * k, a.backZ - .09 * k);
+  const p1 = V3(J.chest.x + .14 * k, a.C.y - a.R * 1.25, a.C.z - a.R * .85);
+  const p2 = V3(a.C.x + a.R * .65, a.C.y - a.R * 1.12, a.C.z - a.R * .15);
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, p1, p2]), 20, .012 * k, 8), M.rubber(0x151515, .55)));
   return g;
 }
+
+// Snug chemical-tape cuffs at wrists and boot tops
 function suitTape(f) {
-  const J = f.rig.J, k = f.a.k, tape = M.paint(0xd8d2b8, .55);
-  const band = (bone, x, y, z, r, h) => { f.gear(bone, mesh(new THREE.CylinderGeometry(r, r, h, 16, 1, true), tape, x, y, z)); };
-  band('wrL', J.wrL.x, J.wrL.y + .03 * k, J.wrL.z, .05 * k, .035 * k);
-  band('wrR', J.wrR.x, J.wrR.y + .03 * k, J.wrR.z, .05 * k, .035 * k);
-  for (const s of ['L', 'R']) { const an = J['an' + s]; band('an' + s, an.x, an.y + .1 * k, an.z, .075 * k, .04 * k); }
-}
-function chestPatch(f, col) {
   const J = f.rig.J, k = f.a.k;
-  f.gear('chest', mesh(new THREE.BoxGeometry(.075 * k, .045 * k, .012 * k), M.paint(col, .6), J.chest.x + .075 * k, J.chest.y - .02 * k, J.chest.z + .135 * k));
-}
-function armStripe(f, col) {
-  const J = f.rig.J, k = f.a.k;
-  for (const [b, x] of [['shL', J.shL.x], ['elL', J.elL.x], ['shR', J.shR.x], ['elR', J.elR.x]]) {
-    const y0 = b.startsWith('sh') ? (J[b].y + (b === 'shL' ? J.elL.y : J.elR.y)) / 2 : ((b === 'elL' ? J.elL.y : J.elR.y) + (b === 'elL' ? J.wrL.y : J.wrR.y)) / 2;
-    const z = J[b].z;
-    f.gear(b, mesh(new THREE.CylinderGeometry(.052 * k, .052 * k, .2 * k, 14, 1, true), M.paint(col, .5), J[b].x + (b.endsWith('L') ? .012 : -.012) * k, y0, z));
+  const tape = M.paint(0xd6cea8, .55), edge = M.paint(0x7c7456, .65);
+  const cuff = (bone, x, y, z, r, h, dir) => {
+    const g = new THREE.Group();
+    g.add(mesh(new THREE.CylinderGeometry(r, r * 1.03, h, 16, 1, true), tape));
+    for (const s of [-.46, .46]) {
+      const tr = mesh(new THREE.TorusGeometry(r * 1.01, .003 * k, 6, 16), edge, 0, h * s, 0);
+      tr.rotation.x = Math.PI / 2; g.add(tr);
+    }
+    g.position.set(x, y, z);
+    if (dir) g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    f.gear(bone, g);
+  };
+  for (const s of ['L', 'R']) {
+    const el = J['el' + s], wr = J['wr' + s];
+    const dir = new THREE.Vector3(wr.x - el.x, wr.y - el.y, wr.z - el.z);
+    cuff('wr' + s, wr.x - dir.x * .06, wr.y - dir.y * .06, wr.z - dir.z * .06, .042 * k, .034 * k, dir);
+    const kn = J['kn' + s], an = J['an' + s];
+    const ldir = new THREE.Vector3(an.x - kn.x, an.y - kn.y, an.z - kn.z);
+    cuff('kn' + s, an.x - ldir.x * .30, an.y - ldir.y * .30, an.z - ldir.z * .30, .065 * k, .036 * k, ldir);
   }
 }
 
-// ---------- exterior pass: field-suit details (ripstop seams, belt, pockets, reflective bands, boots) ----------
-function ripstopize(mat) {
-  if (mat.userData.ripstop) return mat;
-  const m = mat.clone(); m.userData.ripstop = true;
-  m.onBeforeCompile = sh => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', [
-      '#include <map_fragment>',
-      'vec2 rg = vMapUv * 26.0; vec2 rf = abs(fract(rg) - 0.5);',
-      'float grid = smoothstep(0.44, 0.5, max(rf.x, rf.y));',
-      'diffuseColor.rgb *= 1.0 - grid * 0.10;',
-      'float crease = sin(vMapUv.y * 90.0 + sin(vMapUv.x * 40.0) * 2.0) * 0.5 + 0.5;',
-      'diffuseColor.rgb *= 0.95 + crease * 0.07;',
-    ].join('\n'));
-  };
-  m.customProgramCacheKey = () => 'ripstop';
-  return m;
+function chestPatch(f, col) {
+  const J = f.rig.J, k = f.a.k;
+  f.gear('chest', mesh(new THREE.BoxGeometry(.07 * k, .042 * k, .012 * k), M.paint(col, .65), J.chest.x + .072 * k, J.chest.y - .015 * k, J.chest.z + .125 * k));
 }
-function fieldDetails(f, col) {
-  const J = f.rig.J, k = f.a.k, boy = f.kind === 'eli';
-  const dark = M.rubber(0x1a1b1d, .55), refl = new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: .35, metalness: .25, emissive: 0x33383c, emissiveIntensity: .25 });
-  const seam = M.paint(new THREE.Color(col).multiplyScalar(.72).getHex(), .7);
-  const cx = J.chest.x, pelvisY = J.pelvis.y;
-  // waist belt with buckle
-  const bw = (boy ? .15 : .17) * k * 1.0;
-  const belt = mesh(new THREE.CylinderGeometry(bw, bw * 1.02, .045 * k, 24, 1, true), dark, J.pelvis.x, pelvisY + .07 * k, J.pelvis.z); belt.scale.z = .78; f.gear('pelvis', belt);
-  const buckle = mesh(new THREE.BoxGeometry(.045 * k, .035 * k, .012 * k), M.metal(0x8a8d90, .35), J.pelvis.x, pelvisY + .07 * k, J.pelvis.z + bw * .8); f.gear('pelvis', buckle);
-  // chest pocket with flap + small badge
-  const front = J.chest.z + (boy ? .105 : .13) * k;
-  f.gear('chest', mesh(new THREE.BoxGeometry(.07 * k, .08 * k, .018 * k), seam, cx - .07 * k, J.chest.y - .03 * k, front));
-  f.gear('chest', mesh(new THREE.BoxGeometry(.074 * k, .022 * k, .02 * k), dark, cx - .07 * k, J.chest.y + .012 * k, front + .002 * k));
-  // front zip line from collar to waist
-  const zipTop = J.neck.y - .02 * k, zipBot = pelvisY + .1 * k;
-  f.gear('chest', mesh(new THREE.BoxGeometry(.012 * k, zipTop - zipBot, .008 * k), dark, cx, (zipTop + zipBot) / 2, front + .004 * k));
-  // reflective bands around upper arms and thighs
+
+function armStripe(f, col) {
+  const J = f.rig.J, k = f.a.k;
   for (const s of ['L', 'R']) {
     const sh = J['sh' + s], el = J['el' + s];
-    const ux = sh.x + (el.x - sh.x) * .55, uy = sh.y + (el.y - sh.y) * .55, uz = sh.z + (el.z - sh.z) * .55;
-    const band = mesh(new THREE.CylinderGeometry(.058 * k, .056 * k, .035 * k, 16, 1, true), refl, ux, uy, uz);
+    const ux = (sh.x + el.x) * .5, uy = (sh.y + el.y) * .5, uz = (sh.z + el.z) * .5;
+    const band = mesh(new THREE.CylinderGeometry(.055 * k, .052 * k, .055 * k, 16, 1, true), M.paint(col, .55), ux, uy, uz);
     band.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(el.x - sh.x, el.y - sh.y, el.z - sh.z).normalize());
     f.gear('sh' + s, band);
-    const kn = J['kn' + s], an = J['an' + s];
+  }
+}
+
+// Field-suit detailing: storm-flap zipper, belt, chest pocket, reflective stripes, sculpted gloves & lugged field boots
+function fieldDetails(f, col) {
+  const J = f.rig.J, k = f.a.k, boy = f.kind === 'eli';
+  const dark = M.rubber(0x1b1c1e, .62);
+  const bootM = M.rubber(0x212326, .66);
+  const soleM = M.rubber(0x101113, .90);
+  const gloveM = M.rubber(0x1f2226, .58);
+  const refl = new THREE.MeshStandardMaterial({ color: 0xd4d8dc, roughness: .38, metalness: .22, emissive: 0x2c3034, emissiveIntensity: .18 });
+  const seam = M.paint(new THREE.Color(col).multiplyScalar(.72).getHex(), .75);
+  const cx = J.chest.x, pelvisY = J.pelvis.y;
+
+  // Waist belt with metallic buckle
+  const bw = (boy ? .142 : .162) * k;
+  const belt = mesh(new THREE.CylinderGeometry(bw, bw * 1.02, .042 * k, 24, 1, true), dark, J.pelvis.x, pelvisY + .065 * k, J.pelvis.z);
+  belt.scale.z = .78; f.gear('pelvis', belt);
+  const buckle = mesh(new THREE.BoxGeometry(.044 * k, .034 * k, .012 * k), M.metal(0x888c90, .38), J.pelvis.x, pelvisY + .065 * k, J.pelvis.z + bw * .80);
+  f.gear('pelvis', buckle);
+
+  // Chest pocket with flap + storm-flap front zipper
+  const front = J.chest.z + (boy ? .098 : .122) * k;
+  f.gear('chest', mesh(new THREE.BoxGeometry(.068 * k, .076 * k, .016 * k), seam, cx - .068 * k, J.chest.y - .025 * k, front));
+  f.gear('chest', mesh(new THREE.BoxGeometry(.072 * k, .020 * k, .018 * k), dark, cx - .068 * k, J.chest.y + .014 * k, front + .002 * k));
+  const zipTop = J.neck.y - .02 * k, zipBot = pelvisY + .09 * k;
+  f.gear('chest', mesh(new THREE.BoxGeometry(.016 * k, zipTop - zipBot, .009 * k), seam, cx, (zipTop + zipBot) / 2, front + .003 * k));
+  f.gear('chest', mesh(new THREE.BoxGeometry(.007 * k, zipTop - zipBot, .011 * k), dark, cx, (zipTop + zipBot) / 2, front + .005 * k));
+
+  // Shoulder straps over the chest
+  for (const sx of [-1, 1]) {
+    const st = mesh(new THREE.BoxGeometry(.032 * k, .25 * k, .014 * k), dark, cx + sx * .072 * k, J.chest.y + .02 * k, front - .004 * k);
+    st.rotation.z = sx * .07; f.gear('chest', st);
+  }
+
+  for (const s of ['L', 'R']) {
+    const sx = s === 'L' ? 1 : -1;
+    // Upper arm reflective safety band
+    const sh = J['sh' + s], el = J['el' + s];
+    const ux = sh.x + (el.x - sh.x) * .56, uy = sh.y + (el.y - sh.y) * .56, uz = sh.z + (el.z - sh.z) * .56;
+    const band = mesh(new THREE.CylinderGeometry(.054 * k, .052 * k, .03 * k, 16, 1, true), refl, ux, uy, uz);
+    band.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(el.x - sh.x, el.y - sh.y, el.z - sh.z).normalize());
+    f.gear('sh' + s, band);
+
+    // Sculpted glove: gauntlet cuff, contoured palm & thumb
+    const wr = J['wr' + s], tip = J['tip' + s];
+    const hdir = new THREE.Vector3(tip.x - wr.x, tip.y - wr.y, tip.z - wr.z);
+    const palm = mesh(new THREE.SphereGeometry(1, 12, 10), gloveM, wr.x + hdir.x * .42, wr.y + hdir.y * .42, wr.z + hdir.z * .42);
+    palm.scale.set(.034 * k, .048 * k, .026 * k);
+    f.gear('wr' + s, palm);
+    const thumb = mesh(new THREE.CapsuleGeometry(.011 * k, .026 * k, 4, 8), gloveM, wr.x + hdir.x * .32 - sx * .018 * k, wr.y + hdir.y * .32, wr.z + .022 * k);
+    thumb.rotation.set(.4, 0, -sx * .45);
+    f.gear('wr' + s, thumb);
+
+    // Lower leg reflective band + reinforced knee pad
+    const kn = J['kn' + s], an = J['an' + s], toe = J['toe' + s];
     const lx = kn.x + (an.x - kn.x) * .45, ly = kn.y + (an.y - kn.y) * .45, lz = kn.z + (an.z - kn.z) * .45;
-    const lb = mesh(new THREE.CylinderGeometry(.07 * k, .066 * k, .035 * k, 16, 1, true), refl, lx, ly, lz);
+    const lb = mesh(new THREE.CylinderGeometry(.064 * k, .060 * k, .03 * k, 16, 1, true), refl, lx, ly, lz);
     lb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(an.x - kn.x, an.y - kn.y, an.z - kn.z).normalize());
     f.gear('kn' + s, lb);
-    // boot: dark rubber foot with sole, over the suit boot colour
-    const toe = J['toe' + s];
-    const boot = mesh(new THREE.SphereGeometry(1, 16, 10), M.rubber(0x202123, .6), an.x, an.y - .025 * k, (an.z + toe.z) / 2 + .01 * k);
-    boot.scale.set(.062 * k, .05 * k, .125 * k); f.gear('an' + s, boot);
-    const sole = mesh(new THREE.BoxGeometry(.115 * k, .022 * k, .25 * k), M.rubber(0x0d0d0e, .9), an.x, .012 * k, (an.z + toe.z) / 2 + .015 * k); f.gear('an' + s, sole);
-    // knee pad seam
-    f.gear('kn' + s, mesh(new THREE.SphereGeometry(.052 * k, 12, 8), seam, kn.x, kn.y, kn.z + .035 * k));
-  }
-  // backpack shoulder straps over the chest
-  for (const sx of [-1, 1]) {
-    const st = mesh(new THREE.BoxGeometry(.035 * k, .26 * k, .014 * k), dark, cx + sx * .075 * k, J.chest.y + .02 * k, front - .004 * k);
-    st.rotation.z = sx * .08; f.gear('chest', st);
+    const kpad = mesh(new THREE.SphereGeometry(.048 * k, 12, 8), seam, kn.x, kn.y, kn.z + .034 * k);
+    kpad.scale.set(1.0, 1.15, .65); f.gear('kn' + s, kpad);
+
+    // Sculpted field boot: fitted ankle cuff, heel counter, rounded toe cap, thick lugged rubber sole
+    const midZ = (an.z + toe.z) * .5 + .012 * k;
+    const cuff = mesh(new THREE.CylinderGeometry(.061 * k, .056 * k, .14 * k, 16), bootM, an.x, an.y + .06 * k, an.z);
+    f.gear('an' + s, cuff);
+    const cuffRim = mesh(new THREE.TorusGeometry(.061 * k, .009 * k, 8, 18), dark, an.x, an.y + .125 * k, an.z);
+    cuffRim.rotation.x = Math.PI / 2; f.gear('an' + s, cuffRim);
+    const vamp = mesh(new THREE.SphereGeometry(1, 14, 10), bootM, an.x, .048 * k, midZ);
+    vamp.scale.set(.056 * k, .044 * k, .118 * k); f.gear('an' + s, vamp);
+    const toeCap = mesh(new THREE.SphereGeometry(1, 12, 8), soleM, an.x, .038 * k, toe.z + .018 * k);
+    toeCap.scale.set(.052 * k, .034 * k, .052 * k); f.gear('an' + s, toeCap);
+    const heel = mesh(new THREE.CylinderGeometry(.048 * k, .050 * k, .062 * k, 12), bootM, an.x, .045 * k, an.z - .022 * k);
+    f.gear('an' + s, heel);
+    const sole = mesh(new THREE.BoxGeometry(.108 * k, .024 * k, .235 * k), soleM, an.x, .012 * k, midZ + .006 * k);
+    f.gear('an' + s, sole);
   }
 }
-// distinct faces: hair / beard caps visible inside the clear hood
+
+// Distinct, expressive faces inside the clear hoods (hair strictly tucked inside brow so ZERO clipping out the back!)
 const LOOKS = {
-  charlie: { hair: 0x6b4a2a, style: 'short' },
-  james:   { hair: 0x2a211c, style: 'short', beard: 0x2e241d },
-  michael: { hair: 0x8a8a86, style: 'short', beard: 0x8f8f8a },
-  nathan:  { hair: 0x1d1712, style: 'crop', beard: 0x241c16 },
-  pip:     { hair: 0xb5763a, style: 'swept', beard: null },
+  charlie: { hair: 0x6e4b2a, style: 'boy',   brow: 0x56391e, beard: null },
+  james:   { hair: 0x2a211c, style: 'short', brow: 0x241b16, beard: 0x2c221b },
+  michael: { hair: 0x8e8e88, style: 'short', brow: 0x6e6e68, beard: 0x8a8a84 },
+  nathan:  { hair: 0x1e1813, style: 'crop',  brow: 0x1a1410, beard: 0x231b15 },
+  pip:     { hair: 0xb06d35, style: 'swept', brow: 0x8a5226, beard: null },
 };
+
 function faceLook(f, look) {
+  // Gently brighten head skin & eyes so faces read clearly and warmly behind the clear visor
+  for (const p of Object.values(f.rig.parts)) {
+    if (p.cat !== 'body' && p.cat !== 'eyes') continue;
+    const m = f.rig.meshes[p.name];
+    if (!m || !m.material || m.material.userData._faceLit) continue;
+    const mat = m.material.clone();
+    mat.userData._faceLit = true;
+    if (p.cat === 'body') {
+      mat.roughness = Math.min(mat.roughness ?? .7, .64);
+      mat.emissive = new THREE.Color(0x281c14);
+      mat.emissiveIntensity = .18;
+    } else if (p.cat === 'eyes') {
+      mat.roughness = .15;
+      mat.emissive = new THREE.Color(0x181818);
+      mat.emissiveIntensity = .15;
+    }
+    m.material = mat;
+  }
   if (!look) return;
   const a = f.a, R = a.R, C = a.C;
-  const hairM = new THREE.MeshStandardMaterial({ color: look.hair, roughness: .95 });
-  const hair = mesh(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, look.style === 'crop' ? Math.PI * .40 : Math.PI * .47), hairM);
-  hair.scale.set(R * 1.07, R * 1.08, R * 1.07); hair.position.set(C.x, C.y + R * .06, C.z - R * .04);
-  if (look.style === 'swept') hair.rotation.x = -.12;
-  f.gear('head', hair);
+  // Subtle forehead hair fringe tucked strictly inside the front upper visor opening (never pokes through hood!)
+  const hairM = new THREE.MeshStandardMaterial({ color: look.hair, roughness: .92 });
+  const fringe = mesh(new THREE.SphereGeometry(1, 16, 10), hairM);
+  fringe.scale.set(R * .62, R * .22, R * .34);
+  fringe.position.set(C.x, C.y + R * .54, C.z + R * .48);
+  if (look.style === 'swept') fringe.rotation.z = .14;
+  f.gear('head', fringe);
+
+  // Sculpted lower-jaw beard for bearded adult crew (tucked neatly along chin/jawline, never blocking mouth/eyes)
   if (look.beard) {
-    const bm = new THREE.MeshStandardMaterial({ color: look.beard, roughness: 1 });
-    const b = mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, Math.PI * .55, Math.PI * .42), bm);
-    b.scale.set(R * .93, R * .98, R * .95); b.position.set(C.x, C.y - R * .04, C.z + R * .03); f.gear('head', b);
+    const bm = new THREE.MeshStandardMaterial({ color: look.beard, roughness: .96 });
+    const beard = mesh(new THREE.SphereGeometry(1, 16, 10), bm);
+    beard.scale.set(R * .54, R * .34, R * .44);
+    beard.position.set(C.x, a.F.y - R * .48, C.z + R * .36);
+    f.gear('head', beard);
   }
 }
-function sealedSuit(f, col, { tank = false, stripe = null, patch = null, rough = .3 } = {}) {
+
+function sealedSuit(f, col, { tank = false, stripe = null, patch = null, rough = .68 } = {}) {
   const boy = f.kind === 'eli';
-  const mat = ripstopize(M.coated(col, rough + .08, .85)); // exterior pass: matte ripstop fabric, not glossy plastic
-  f.shell(['clothes'], ['body', 'upper', 'fore', 'leg'], boy ? .04 : .034, mat, 'S1' + col, { fore: .034 }, 8);
-  f.shell(['body'], ['upper', 'fore', 'leg', 'body', 'neck'], boy ? .044 : .038, mat, 'S2' + col, { fore: .036, neck: .05 });
-  f.shell(['body'], ['hand'], .013, M.rubber(0x1d1d1f, .5), 'S3');
-  f.boots(M.rubber(0x232426, .62), 'Sdark', boy ? .05 : .044); // exterior pass: dark rubber field boots instead of suit-coloured galoshes
+  const mat = M.coated(col, rough, .9); // 512px procedural fabric wrinkles, seams & matte-rubbery field finish
+  f.shell(['clothes'], ['body', 'upper', 'fore', 'leg'], boy ? .020 : .018, mat, 'S1v3' + col, { fore: .017 }, 5);
+  f.shell(['body'], ['upper', 'fore', 'leg', 'body', 'neck'], boy ? .024 : .021, mat, 'S2v3' + col, { fore: .019, neck: .032 });
+  f.shell(['body'], ['hand'], .009, M.rubber(0x1f2226, .58), 'S3v3');
+  f.boots(M.rubber(0x212326, .66), 'Sdark3', boy ? .019 : .017);
   f.gear('head', clearHood(f.a, mat));
   if (tank) { f.gear('chest', backpackTank(f.a, f.rig.J)); f.gear('chest', tankHose(f.a, f.rig.J)); }
   suitTape(f);
@@ -399,16 +484,16 @@ function sealedSuit(f, col, { tank = false, stripe = null, patch = null, rough =
   faceLook(f, f.look);
   return { hide: ['clothes', 'shoes', 'hair'] };
 }
+
 export const ISLAND_SUITS = {
   yellow: { col: 0xf2b90c, name: 'Yellow sealed suit', level: 'A' },
-  blue: { col: 0x2f86d6, name: 'Blue sealed suit', level: 'B' },
-  white: { col: 0xe9e7df, name: 'White suit', level: 'C' },
-  olive: { col: 0x5f6b34, name: 'Olive sealed suit', level: 'A' },
+  blue:   { col: 0x2f86d6, name: 'Blue sealed suit',   level: 'B' },
+  white:  { col: 0xe9e7df, name: 'White suit',         level: 'C' },
+  olive:  { col: 0x5f6b34, name: 'Olive sealed suit',  level: 'A' },
   orange: { col: 0xe85a1b, name: 'Orange sealed suit', level: 'B' },
 };
 DRESS.yellow = (f) => sealedSuit(f, ISLAND_SUITS.yellow.col, { tank: true });
-DRESS.blue = (f) => sealedSuit(f, ISLAND_SUITS.blue.col, { tank: true });
-DRESS.white = (f) => sealedSuit(f, ISLAND_SUITS.white.col, { tank: true, stripe: 0xe0641c, patch: 0xe0641c });
-DRESS.olive = (f) => sealedSuit(f, ISLAND_SUITS.olive.col, { tank: true, rough: .55 });
+DRESS.blue   = (f) => sealedSuit(f, ISLAND_SUITS.blue.col,   { tank: true });
+DRESS.white  = (f) => sealedSuit(f, ISLAND_SUITS.white.col,  { tank: true, stripe: 0xe0641c, patch: 0xe0641c });
+DRESS.olive  = (f) => sealedSuit(f, ISLAND_SUITS.olive.col,  { tank: true, rough: .74 });
 DRESS.orange = (f) => sealedSuit(f, ISLAND_SUITS.orange.col, { tank: true, stripe: 0x22303c, patch: 0x22303c });
-

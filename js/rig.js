@@ -156,25 +156,49 @@ export class Rig {
     L(B.chest, .05); L(B.neck, 0); L(B.head, 0); L(B.pelvis, 0);
     B.pelvis.position.y += ((this.J.pelvis.y - .03) - B.pelvis.position.y) * e;
   }
-  update(dt, speed, { stride = .42, armsForward = 0, shamble = 0, lean = 0 } = {}) {
+  update(dt, speed, { stride = .44, armsForward = 0, shamble = 0, lean = 0 } = {}) {
     const B = this.bones;
-    const target = Math.min(1, speed / .35); this.walkAmt += (target - this.walkAmt) * (1 - Math.exp(-dt * 8));
-    const w = this.walkAmt, run = THREE.MathUtils.clamp((speed - 1.6) / 1.6, 0, 1);
+    const target = Math.min(1, speed / .35);
+    this.walkAmt += (target - this.walkAmt) * (1 - Math.exp(-dt * 9));
+    const w = this.walkAmt, run = THREE.MathUtils.clamp((speed - 1.5) / 1.7, 0, 1);
     this.phase += dt * Math.max(speed, .0) / (2 * stride) * Math.PI * 2;
     const ph = this.phase, s = Math.sin(ph), c = Math.cos(ph);
+    const s2 = Math.sin(ph * 2), c2 = Math.cos(ph * 2);
     this.t = (this.t || 0) + dt;
-    const thigh = (.42 + run * .25) * w, knee = (.65 + run * .5) * w, arm = (.32 + run * .3) * w;
-    B.hipL.rotation.set(-s * thigh, 0, 0); B.hipR.rotation.set(s * thigh, 0, 0);
-    B.knL.rotation.set(Math.max(0, -c) * knee + .05 * w, 0, 0); B.knR.rotation.set(Math.max(0, c) * knee + .05 * w, 0, 0);
-    B.anL.rotation.set(-Math.max(0, s) * .25 * w, 0, 0); B.anR.rotation.set(-Math.max(0, -s) * .25 * w, 0, 0);
+
+    // Weighted 4-phase leg stride: contact -> down -> passing -> up (grounded stance + clean swing clearance)
+    const thighF = (.44 + run * .28) * w;
+    const thighB = (.36 + run * .24) * w;
+    const hipL = s > 0 ? -s * thighF : -s * thighB;
+    const hipR = s < 0 ?  s * thighF :  s * thighB;
+    B.hipL.rotation.set(hipL, 0, .02 * w);
+    B.hipR.rotation.set(hipR, 0, -.02 * w);
+
+    // Asymmetric knee bend: deep flexion during swing/passing, subtle weight-absorption dip on stance
+    const swingKnee = (.78 + run * .48) * w;
+    const stanceKnee = (.10 + run * .14) * w;
+    B.knL.rotation.set(Math.max(0, -c) * swingKnee + Math.max(0, s) * stanceKnee + .04 * w, 0, 0);
+    B.knR.rotation.set(Math.max(0,  c) * swingKnee + Math.max(0, -s) * stanceKnee + .04 * w, 0, 0);
+
+    // Foot ankle pitch: heel-strike dorsiflexion & push-off plantarflexion so feet read grounded
+    B.anL.rotation.set((-Math.max(0, s) * .22 + Math.max(0, -s) * .26) * w, 0, 0);
+    B.anR.rotation.set((-Math.max(0, -s) * .22 + Math.max(0, s) * .26) * w, 0, 0);
+
+    // Opposite arm swing with slight natural elbow lag & clearance outside hips (zero torso clipping)
     const af = armsForward;
-    B.shL.rotation.set(s * arm * (1 - af) - af * 1.25, 0, -.04 - af * .05); B.shR.rotation.set(-s * arm * (1 - af) - af * 1.25, 0, .04 + af * .05);
-    B.elL.rotation.set(-(.18 + run * .7) * w - .06 - af * .2, 0, 0); B.elR.rotation.set(-(.18 + run * .7) * w - .06 - af * .2, 0, 0);
-    const breathe = Math.sin(this.t * 1.7) * .015 * (1 - w);
-    B.pelvis.position.y = this.J.pelvis.y - Math.abs(c) * .018 * w + .009 * w - shamble * .03;
-    B.pelvis.rotation.set(0, s * .1 * w, s * .03 * w * shamble);
-    B.chest.rotation.set(.04 * w + lean + run * .12 + breathe, -s * .14 * w, Math.sin(this.t * .7) * .04 * shamble);
-    B.neck.rotation.set(-.03 * w - lean * .5 + shamble * .25, 0, Math.sin(this.t * .5) * .1 * shamble);
-    B.head.rotation.set(0, Math.sin(this.t * .37) * .12 * (1 - w) * (1 - shamble), 0);
+    const arm = (.36 + run * .34) * w;
+    B.shL.rotation.set( s * arm * (1 - af) - af * 1.25, 0, -.06 - af * .05);
+    B.shR.rotation.set(-s * arm * (1 - af) - af * 1.25, 0,  .06 + af * .05);
+    B.elL.rotation.set(-(.20 + Math.max(0, -s) * .28 + run * .62) * w - .08 - af * .2, 0, 0);
+    B.elR.rotation.set(-(.20 + Math.max(0,  s) * .28 + run * .62) * w - .08 - af * .2, 0, 0);
+
+    // Weighted vertical hip bob (double frequency: lowest on down/contact, highest at passing) + subtle lateral sway
+    const breathe = Math.sin(this.t * 1.7) * .012 * (1 - w);
+    const bob = (c2 * .018 - .010) * w;
+    B.pelvis.position.y = this.J.pelvis.y + bob - shamble * .03;
+    B.pelvis.rotation.set(.02 * w, s * .09 * w, -c * .032 * w + s * .03 * w * shamble);
+    B.chest.rotation.set(.055 * w + lean + run * .13 + breathe, -s * .13 * w, c * .02 * w + Math.sin(this.t * .7) * .04 * shamble);
+    B.neck.rotation.set(-.035 * w - lean * .5 + shamble * .25, 0, Math.sin(this.t * .5) * .08 * shamble);
+    B.head.rotation.set(0, Math.sin(this.t * .37) * .10 * (1 - w) * (1 - shamble), 0);
   }
 }

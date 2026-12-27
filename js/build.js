@@ -24,6 +24,23 @@ function mats() {
   MAT.tent = new THREE.MeshPhysicalMaterial({ color: 0xb89a62, roughness: .62, sheen: .5, sheenColor: new THREE.Color(0xffe39a), side: THREE.DoubleSide, map: tx('canvas', 'c', 3), normalMap: tx('canvas', 'n', 3) });
   MAT.dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0a, roughness: 1 });
   MAT.bone = new THREE.MeshStandardMaterial({ color: 0xd8d0bd, roughness: .8 });
+  // Varied dry-stone ruin blocks (grey, buff-grey, dark slate, mossy-grey)
+  MAT.ruinStones = [
+    texMat('rocky_terrain_02', 0x8e9192, 1.1, .96),
+    texMat('rocky_terrain_02', 0x767a7d, 1.3, .98),
+    texMat('rocky_terrain_02', 0x9c988d, 1.0, .95),
+    texMat('mossy_rock', 0x848a7c, 1.2, .97),
+  ];
+  MAT.mossClump = new THREE.MeshStandardMaterial({ color: 0x4b5c34, roughness: 1 });
+  MAT.coastalBoulder = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+    x.fillStyle = '#6c7073'; x.fillRect(0, 0, 256, 256);
+    let s = 31; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < 420; i++) { x.fillStyle = r() < .5 ? 'rgba(34,37,40,.35)' : 'rgba(142,146,148,.25)'; x.fillRect(r() * 256, r() * 256, 10 + r() * 34, 2 + r() * 5); }
+    for (let i = 0; i < 120; i++) { x.fillStyle = r() < .65 ? 'rgba(146,154,132,.32)' : 'rgba(166,156,118,.26)'; x.beginPath(); x.ellipse(r() * 256, r() * 256, 4 + r() * 14, 3 + r() * 9, r() * 3, 0, 7); x.fill(); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
+    return new THREE.MeshStandardMaterial({ map: t, normalMap: tx('rocky_terrain_02', 'n', 2), roughness: .94, color: 0xffffff });
+  })();
   MAT.horn = new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: .7 });
 }
 
@@ -92,7 +109,8 @@ function scatterRocks(scene) {
     if (d < -.12 || d > .2 && rnd() > .45) continue;          // mostly along the shore, some inland
     const h = heightAt(x, z); if (h < -1.2) continue;
     if (pathDist(x, z) < 2.5) continue;
-    if (Object.values(SITES).some(s => Math.hypot(x - s.x, z - s.z) < s.r * .8)) continue;
+    if (Object.values(SITES).some(s => Math.hypot(x - s.x, z - s.z) < s.r * .95)) continue;
+    if (Math.hypot(x - SITES.bunker.x, z - SITES.bunker.z) < 16) continue;
     const k = rnd() < .45 ? 'moss' : rnd() < .6 ? 'r7' : 'b';
     const o = src[k].clone(true); const s = (k === 'moss' ? .25 : .8) * (.6 + rnd() * 1.3);
     o.scale.setScalar(s); o.rotation.y = rnd() * 6.28;
@@ -247,8 +265,21 @@ function tent(w = 4.2, d = 3.4, h = 2.5, variant = 0) {
     g.add(gm);
   }
   const zip = box(.025, h * .78, .012, seamMat); zip.position.set(0, h * .39, d / 2 + .035); g.add(zip);
-  // groundsheet lip
-  const gs = box(w * .5, .02, .5, new THREE.MeshStandardMaterial({ color: 0x3d4034, roughness: .9 })); gs.position.set(0, .01, d / 2 + .25); g.add(gs);
+  // darker waterproof rubberized base tub wrapping the tent perimeter
+  const tubMat = new THREE.MeshStandardMaterial({ color: 0x262a26, roughness: .68, metalness: .05 });
+  const tubH = .24;
+  for (const sx of [-1, 1]) {
+    const sTub = box(.06, tubH, d + .04, tubMat); sTub.position.set(sx * (w / 2 - .02), tubH / 2, 0); g.add(sTub);
+  }
+  const bTub = box(w, tubH, .06, tubMat); bTub.position.set(0, tubH / 2, -d / 2); g.add(bTub);
+  const fFloor = box(w - .06, .04, d + .32, tubMat); fFloor.position.set(0, .02, .14); g.add(fFloor);
+  // canvas panel seam ribs along the roof slope
+  for (const sz of [-d * .24, d * .24]) for (const sx of [-1, 1]) {
+    const rib = box(.03, .025, Math.hypot(w / 2, h), seamMat);
+    rib.position.set(sx * w * .25, h * .5 + .01, sz);
+    rib.rotation.y = Math.PI / 2; rib.rotation.x = sx * Math.atan2(h, w / 2);
+    g.add(rib);
+  }
   // poles and guy lines (rope tubes, not hairlines)
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x8d8a80, roughness: .45, metalness: .6 });
   for (const sz of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, h + .25, 8), poleMat); p.position.set(0, h / 2, sz * (d / 2 + .05)); p.castShadow = true; g.add(p); const fin = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), poleMat); fin.position.set(0, h + .14, sz * (d / 2 + .05)); g.add(fin); }
@@ -302,24 +333,76 @@ function buildCamp(scene, anim) {
   // lantern
   const lan = new THREE.Group(); const lb = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, .3, 12), new THREE.MeshStandardMaterial({ color: 0xffc25a, emissive: 0xffa030, emissiveIntensity: 1.6, roughness: .3 }));
   lan.add(lb); const lt = new THREE.Mesh(new THREE.CylinderGeometry(.15, .12, .08, 12), MAT.rust); lt.position.y = .19; lan.add(lt);
-  lan.position.set(1.9, .75, 2.9); g.add(lan);
+  // Grounded expedition supply crates beside camp + lantern seated on crate
+  const crateM = new THREE.MeshStandardMaterial({ color: 0x4b5336, roughness: .82, map: tx('canvas', 'c', 2) });
+  const trimM = new THREE.MeshStandardMaterial({ color: 0x2a2d24, roughness: .7, metalness: .3 });
+  const crate1 = box(.92, .52, .58, crateM); crate1.position.set(1.9, .26, 2.9); crate1.rotation.y = .22; g.add(crate1);
+  const lid1 = box(.96, .06, .62, trimM); lid1.position.set(1.9, .54, 2.9); lid1.rotation.y = .22; g.add(lid1);
+  const crate2 = box(.74, .42, .48, new THREE.MeshStandardMaterial({ color: 0x7b6548, roughness: .9, map: tx('canvas', 'c', 2) })); crate2.position.set(2.85, .21, 3.2); crate2.rotation.y = -.35; g.add(crate2);
+  lan.position.set(1.9, .72, 2.9); g.add(lan);
   g.userData.fire = { light: fl, flames, group: g };
   return g;
 }
 
 // ---------- ruins with sheep skulls ----------
-function stoneWall(len, hgt, thick = .55) {
+function stoneWall(len, hgt, thick = .62) {
   const g = new THREE.Group();
-  const rows = Math.max(1, Math.round(hgt / .28)); let x0 = -len / 2;
-  for (let r = 0; r < rows; r++) {
-    let x = x0 + (r % 2) * .2;
-    while (x < len / 2) {
-      const w = .35 + rnd() * .4; if (x + w > len / 2 + .1) break;
-      const top = r === rows - 1 && rnd() < .35; if (!top) {
-        const s = box(w, .26, thick * (.85 + rnd() * .3), MAT.stone); s.position.set(x + w / 2, r * .28 + .13, (rnd() - .5) * .06); s.rotation.set((rnd() - .5) * .08, (rnd() - .5) * .1, (rnd() - .5) * .06); g.add(s);
+  // Smooth continuous weathered top-profile so crumbled tops step down naturally with ZERO floating stones!
+  const cols = Math.max(4, Math.round(len * 2));
+  const maxH = [];
+  for (let i = 0; i < cols; i++) {
+    const u = i / Math.max(1, cols - 1);
+    const edgeDrop = Math.pow(Math.abs(u - .5) * 2, 1.8) * (.32 + rnd() * .25);
+    const dip = Math.sin(u * 9.5 + len) * .14 + (rnd() - .5) * .18;
+    maxH.push(Math.max(.35, hgt * (1 - edgeDrop + dip)));
+  }
+  const heightLimitAt = x => {
+    const u = THREE.MathUtils.clamp((x + len / 2) / len, 0, 1);
+    return maxH[Math.min(cols - 1, Math.floor(u * cols))];
+  };
+  let y = 0, row = 0;
+  while (y < hgt * 1.05) {
+    const rowH = row === 0 ? (.34 + rnd() * .08) : (.20 + rnd() * .13);
+    let x = -len / 2 + (row % 2) * (.14 + rnd() * .14);
+    let placedAny = false;
+    while (x < len / 2 - .12) {
+      const w = (row === 0 ? .52 : .28) + rnd() * .52;
+      if (x + w > len / 2 + .08) break;
+      const cx = x + w * .5;
+      if (y + rowH * .5 <= heightLimitAt(cx)) {
+        const bh = rowH * (.88 + rnd() * .20);
+        const bd = thick * (.78 + rnd() * .34);
+        const mat = MAT.ruinStones[Math.floor(rnd() * MAT.ruinStones.length)];
+        const s = box(w * (.94 + rnd() * .08), bh, bd, mat);
+        s.position.set(cx, y + bh * .5 - .04, (rnd() - .5) * .07);
+        s.rotation.set((rnd() - .5) * .05, (rnd() - .5) * .07, (rnd() - .5) * .05);
+        g.add(s);
+        placedAny = true;
+        // Moss cushions along top exposed stones
+        if (y + rowH * 1.4 > heightLimitAt(cx) && rnd() < .42) {
+          const ms = new THREE.Mesh(new THREE.SphereGeometry(.09 + rnd() * .08, 7, 5), MAT.mossClump);
+          ms.scale.set(1.4, .42, 1.1);
+          ms.position.set(cx + (rnd() - .5) * .1, y + bh, (rnd() - .5) * bd * .35);
+          g.add(ms);
+        }
       }
-      x += w + .02;
+      x += w + .012 + rnd() * .025;
     }
+    if (!placedAny) break;
+    y += rowH * .90;
+    row++;
+  }
+  // Fallen rubble pile scattered along wall base
+  const rubbleN = Math.round(len * 2.4);
+  for (let i = 0; i < rubbleN; i++) {
+    const rx = (rnd() - .5) * (len + .6);
+    const side = rnd() < .5 ? -1 : 1;
+    const rz = side * (thick * .55 + rnd() * .85);
+    const rw = .18 + rnd() * .34, rh = .12 + rnd() * .18, rd = .16 + rnd() * .28;
+    const st = box(rw, rh, rd, MAT.ruinStones[Math.floor(rnd() * MAT.ruinStones.length)]);
+    st.position.set(rx, rh * .42 - .03, rz);
+    st.rotation.set((rnd() - .5) * .4, rnd() * 3.14, (rnd() - .5) * .4);
+    g.add(st);
   }
   return g;
 }
@@ -386,77 +469,181 @@ function buildCharlie(scene) {
 
 // ---------- bunker doorway + stairs down ----------
 function buildBunker(scene, anim) {
-  const S = SITES.bunker, g = new THREE.Group(); const gy = heightAt(S.x, S.z + 8); g.position.set(S.x, gy, S.z); scene.add(g);
-  // concrete portal set into the hillside
-  const frameL = box(1.4, 4.6, 3, MAT.concreteOld); frameL.position.set(-2.6, 2.3, 0); g.add(frameL);
-  const frameR = box(1.4, 4.6, 3, MAT.concreteOld); frameR.position.set(2.6, 2.3, 0); g.add(frameR);
-  const lint = box(6.6, 1.2, 3.2, MAT.concreteOld); lint.position.set(0, 4.6, 0); g.add(lint);
-  // Open glowing lab portal at the bottom of the stairs so it clearly invites kids in!
-  const portalMat = new THREE.MeshStandardMaterial({ color: 0x3a3226, emissive: 0xffb454, emissiveIntensity: .55 }); // warm interior glow, not neon
-  const back = box(3.9, 5.4, .3, portalMat); back.position.set(0, 1.5, -4.5); g.add(back);
-  const tun = new THREE.MeshStandardMaterial({ color: 0x4b5254, roughness: .9 });
-  const ceil = box(4.0, .3, 5.2, tun); ceil.position.set(0, 3.95, -2.6); g.add(ceil);
-  for (const sx of [-1, 1]) { const tw = box(.25, 4.4, 5.2, tun); tw.position.set(sx * 1.85, 1.6, -2.6); g.add(tw); }
-  const tunFloor = box(3.6, .2, 1.6, tun); tunFloor.position.set(0, -3.0, -4.4); g.add(tunFloor);
-  // grassy mound over and behind the portal
-  const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), new THREE.MeshStandardMaterial({ map: tx('island_grass', 'c', 3), normalMap: tx('island_grass', 'n', 3), roughness: 1, color: 0xffffff }));
-  mound.scale.set(11, 6.2, 8); mound.position.set(0, .2, -9.6); // v0.2: pushed back so the doorway shows a dark stairwell, not mound grass mound.receiveShadow = mound.castShadow = true; g.add(mound);
-  // stair well going down: steps + side walls
-  const steps = 12;
-  for (let i = 0; i < steps; i++) { const s = box(3.6, .25, .42, MAT.concrete); s.position.set(0, -.05 - i * .24, .9 - i * .42); g.add(s); }
-  for (const sx of [-1, 1]) { const w = box(.3, 3.2, 6.2, MAT.concreteOld); w.position.set(sx * 1.95, 1.2 - 1.3, -1.6); w.rotation.x = 0; g.add(w); }
-  // rusty railings
+  const S = SITES.bunker, g = new THREE.Group();
+  const gy = heightAt(S.x, S.z + 8);
+  g.position.set(S.x, gy, S.z);
+  scene.add(g);
+
+  // ---- 1. Sculpted grassy & moss-covered Scottish hillside mound wrapping OVER and AROUND the bunker ----
+  const moundGeo = new THREE.SphereGeometry(1, 44, 24, 0, Math.PI * 2, 0, Math.PI * .56);
+  const mp = moundGeo.attributes.position;
+  const mCol = new Float32Array(mp.count * 3);
+  const mc = new THREE.Color();
+  for (let i = 0; i < mp.count; i++) {
+    let x = mp.getX(i), y = mp.getY(i), z = mp.getZ(i);
+    // Broad oval earthwork berm wrapping over the concrete roof (y ~ 5.2) and sloping out to the flanks
+    x *= 15.5; y *= 6.6; z *= 12.8;
+    // Organic Highland hillside lumpiness
+    const n = Math.sin(x * .28 + z * .22) * .45 + Math.cos(x * .55 - z * .48) * .22;
+    y += n * Math.max(0, y / 6.6);
+    // Carve a clean recessed cut-in notch on the front face (+Z) for the concrete portal so zero mound turf clips the doorway!
+    const inPortalX = Math.abs(x) < 4.4;
+    if (z > 0.6 && inPortalX && y < 4.7) {
+      const k = 1 - THREE.MathUtils.smoothstep(Math.abs(x), 2.5, 4.4);
+      z -= k * (z + 0.6);
+    }
+    mp.setXYZ(i, x, y - .45, z - 5.2);
+    // Mottled olive grass / dark moss / earthy slope vertex tint
+    const v = .72 + (Math.sin(x * .4 + z * .3) * .5 + .5) * .28;
+    mc.setRGB(v * .84, v * .88, v * .66);
+    if (y > 4.2) mc.lerp(new THREE.Color(.52, .58, .38), .35);
+    mCol[i * 3] = mc.r; mCol[i * 3 + 1] = mc.g; mCol[i * 3 + 2] = mc.b;
+  }
+  moundGeo.setAttribute('color', new THREE.BufferAttribute(mCol, 3));
+  moundGeo.computeVertexNormals();
+  const moundMat = new THREE.MeshStandardMaterial({
+    map: tx('island_grass', 'c', 5), normalMap: tx('island_grass', 'n', 5),
+    roughness: .96, vertexColors: true, color: 0xffffff,
+  });
+  const mound = new THREE.Mesh(moundGeo, moundMat);
+  mound.receiveShadow = true; mound.castShadow = true;
+  g.add(mound);
+
+  // Overhanging turf & moss sod lips spilling over the concrete portal lintel and cheek walls
+  for (let i = 0; i < 14; i++) {
+    const ox = -3.4 + (i / 13) * 6.8;
+    const sod = new THREE.Mesh(new THREE.SphereGeometry(.55 + (i % 3) * .16, 10, 8), MAT.mossClump);
+    sod.scale.set(1.4, .42, 1.1);
+    sod.position.set(ox, 5.12 + Math.sin(i * 1.7) * .10, 1.02 + Math.cos(i * 2.1) * .14);
+    g.add(sod);
+  }
+
+  // ---- 2. Stained concrete bunker portal & flanking cheek/retaining walls cut into the mound ----
+  const conc = MAT.concreteOld;
+  const concDark = texMat('cracked_concrete_wall', 0x7c7a74, 1, .96);
+  const frameL = box(1.35, 4.7, 3.2, conc); frameL.position.set(-2.55, 2.3, .05); g.add(frameL);
+  const frameR = box(1.35, 4.7, 3.2, conc); frameR.position.set(2.55, 2.3, .05); g.add(frameR);
+  const lint = box(6.6, 1.15, 3.4, conc); lint.position.set(0, 4.55, .1); g.add(lint);
+  // Recessed inner concrete doorframe reveals
+  const innerLint = box(3.9, .38, .6, concDark); innerLint.position.set(0, 3.85, 1.35); g.add(innerLint);
   for (const sx of [-1, 1]) {
-    const rail = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 6.2, 8), MAT.rust); rail.rotation.x = Math.PI / 2 - .5; rail.position.set(sx * 1.75, 1.1, 3.2); g.add(rail);
-    for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1, 8), MAT.rust); p.position.set(sx * 1.75, .6 + i * .0 + .0, 1.2 + i * 1.4); p.position.y = .55 + (3 - i) * .0; g.add(p); }
+    const jamb = box(.28, 3.9, .6, concDark); jamb.position.set(sx * 1.85, 1.9, 1.35); g.add(jamb);
+    // Sloped concrete retaining cheek walls emerging from the hillside turf flanks
+    const wing = box(4.6, 3.1, .95, conc);
+    wing.position.set(sx * 4.9, 1.3, 1.65); wing.rotation.y = sx * -.42; g.add(wing);
+    const wingCap = box(4.75, .20, 1.12, concDark);
+    wingCap.position.set(sx * 4.9, 2.9, 1.65); wingCap.rotation.y = sx * -.42; g.add(wingCap);
+    // Turf shoulder spilling onto the back of each cheek wall
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), moundMat);
+    shoulder.scale.set(3.2, 2.0, 2.8);
+    shoulder.position.set(sx * 6.0, 1.4, -.4);
+    g.add(shoulder);
   }
-  // bright welcoming lights + glowing open-lab icon sign above doorway
-  for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.1, .09, .18), new THREE.MeshStandardMaterial({ color: 0xeaffff, emissive: 0x9cf5f0, emissiveIntensity: 3.2 })); l.position.set(0, 3.65, -1.2 - i * 1.3); g.add(l); }
-  const pl = new THREE.PointLight(0xa8f5ee, 16, 14, 1.4); pl.position.set(0, 2.6, -1.6); g.add(pl);
-  const plOut = new THREE.PointLight(0xffe2a0, 10, 12, 1.5); plOut.position.set(0, 3.8, 2.2); g.add(plOut);
-  const openSign = signTexture((x, w, h) => {
-    x.fillStyle = '#0e2c3a'; x.fillRect(0, 0, w, h);
-    x.strokeStyle = '#4ef0d8'; x.lineWidth = 10; x.strokeRect(8, 8, w - 16, h - 16);
-    // flask icon
-    x.fillStyle = '#4ef0d8'; x.beginPath(); x.moveTo(86, 30); x.lineTo(116, 30); x.lineTo(116, 56); x.lineTo(146, 106); x.lineTo(56, 106); x.lineTo(86, 56); x.closePath(); x.fill();
-    x.fillStyle = '#ffd84a'; x.beginPath(); x.moveTo(68, 98); x.lineTo(134, 98); x.lineTo(122, 78); x.lineTo(80, 78); x.closePath(); x.fill();
-    // down arrow
-    x.fillStyle = '#ffd84a'; x.beginPath(); x.moveTo(192, 28); x.lineTo(212, 28); x.lineTo(212, 68); x.lineTo(232, 68); x.lineTo(202, 104); x.lineTo(172, 68); x.lineTo(192, 68); x.closePath(); x.fill();
-  }, 256, 128);
-  const osMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshBasicMaterial({ map: openSign }));
-  osMesh.position.set(0, 4.6, 1.65); g.add(osMesh);
-  // exterior pass: hillside bunker dressing — concrete retaining wings, turf cap, rocks, sandbags, amber beacon, conduit
-  {
-    const conc = MAT.concreteOld, stone = MAT.stone;
-    for (const sx of [-1, 1]) {
-      const wing = box(4.2, 3.4, 1.1, conc); wing.position.set(sx * 5.2, 1.5, 1.2); wing.rotation.y = sx * -.38; wing.rotation.x = -.06; g.add(wing);
-      const cap = box(4.4, .22, 1.3, conc); cap.position.set(sx * 5.2, 3.25, 1.2); cap.rotation.y = sx * -.38; g.add(cap);
-      // turf spilling over the wing top
-      const turf = box(4.3, .35, 1.5, new THREE.MeshStandardMaterial({ map: tx('island_grass', 'c', 2), roughness: 1, color: 0x8f9a62 })); turf.position.set(sx * 5.25, 3.5, 1.05); turf.rotation.y = sx * -.38; g.add(turf);
-      for (let i = 0; i < 3; i++) { const sb = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .55, 4, 10), new THREE.MeshStandardMaterial({ color: 0x8a7a55, roughness: 1 })); sb.rotation.z = Math.PI / 2; sb.rotation.y = (i % 2) * .3; sb.position.set(sx * (3.9 + (i % 2) * .15), .22 + Math.floor(i / 2) * .4, 3.2 - i * .1); sb.castShadow = true; g.add(sb); }
-      // fence posts + wire beside the approach
-      for (let i = 0; i < 4; i++) { const fp = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 1.5, 7), MAT.rust); fp.position.set(sx * (7.6 + i * .2), .7, 3.5 + i * 1.6); fp.rotation.z = sx * .05; g.add(fp); }
-    }
-    const roofTurf = box(7.0, .4, 3.4, new THREE.MeshStandardMaterial({ map: tx('island_grass', 'c', 2), roughness: 1, color: 0x8a955e })); roofTurf.position.set(0, 5.35, -.1); g.add(roofTurf);
-    // rust streaks under the lintel
-    for (const sx of [-1, 1]) { const st = box(.12, 1.6, .02, new THREE.MeshStandardMaterial({ color: 0x6e3b1e, roughness: .9, transparent: true, opacity: .7 })); st.position.set(sx * 1.6, 3.6, 1.52); g.add(st); }
-    // amber beacon on the lintel
-    const beacon = new THREE.Mesh(new THREE.CylinderGeometry(.16, .18, .3, 14), new THREE.MeshStandardMaterial({ color: 0xffa42a, emissive: 0xff8a10, emissiveIntensity: 2.2, roughness: .3 }));
-    beacon.position.set(2.4, 5.35, 1.3); g.add(beacon);
-    const cage = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .34, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: .6, metalness: .6, wireframe: true })); cage.position.copy(beacon.position); g.add(cage);
-    const bl = new THREE.PointLight(0xffa030, 4, 9, 1.6); bl.position.set(2.4, 5.2, 2.0); g.add(bl);
-    anim.push(t => { const k = .55 + .45 * Math.pow(Math.max(0, Math.sin(t * 2.4)), 3); beacon.material.emissiveIntensity = .6 + 2.4 * k; bl.intensity = 1.5 + 4 * k; });
-    // conduit pipes down the right jamb
-    for (const dx of [0, .18]) { const cp = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 4.2, 8), MAT.rust); cp.position.set(3.25 + dx, 2.1, 1.52); g.add(cp); }
-    // drainage grate at the foot of the stairs
-    const grate = box(1.2, .04, .5, new THREE.MeshStandardMaterial({ color: 0x2c2e2d, roughness: .7, metalness: .6 })); grate.position.set(0, .02, 4.6); g.add(grate);
-    for (let i = 0; i < 6; i++) { const sl = box(.04, .05, .46, new THREE.MeshStandardMaterial({ color: 0x111212, roughness: .8 })); sl.position.set(-.5 + i * .2, .03, 4.6); g.add(sl); }
-    // weathered boulders flanking the entrance, set into the slope
-    for (const [x, z, sc] of [[-7.8, -1.5, 1.8], [7.6, -2.2, 2.1], [-8.6, 2.6, 1.2], [8.8, 1.8, 1.3], [-4.5, -6.5, 1.5], [5.2, -7, 1.7]]) {
-      const rk = model(sc > 1.6 ? 'boulder_01' : 'rock_moss_set_01').clone(true); rk.scale.setScalar(sc); rk.position.set(x, heightAt(S.x + x, S.z + z) - gy - .3, z); rk.rotation.y = x * .7; g.add(rk);
+
+  // ---- 3. Dark recessed stairwell descending into warm interior light spill ----
+  const tun = new THREE.MeshStandardMaterial({ color: 0x262b2c, roughness: .95 });
+  const ceil = box(4.0, .35, 6.0, tun); ceil.position.set(0, 3.95, -2.6); g.add(ceil);
+  for (const sx of [-1, 1]) {
+    const tw = box(.3, 5.4, 6.0, tun); tw.position.set(sx * 1.85, 1.2, -2.6); g.add(tw);
+  }
+  const backMat = new THREE.MeshStandardMaterial({ color: 0x161410, emissive: 0xd98a36, emissiveIntensity: .38, roughness: .9 });
+  const back = box(3.8, 5.8, .3, backMat); back.position.set(0, .9, -5.2); g.add(back);
+  const tunFloor = box(3.8, .25, 2.4, tun); tunFloor.position.set(0, -2.95, -4.4); g.add(tunFloor);
+  // Concrete steps descending cleanly into shadow
+  const steps = 12;
+  for (let i = 0; i < steps; i++) {
+    const s = box(3.55, .26, .44, i % 2 ? MAT.concrete : concDark);
+    s.position.set(0, -.06 - i * .24, 1.0 - i * .42); g.add(s);
+  }
+  // Low concrete curb walls flanking the outdoor stair throat
+  for (const sx of [-1, 1]) {
+    const curb = box(.28, .65, 3.8, concDark); curb.position.set(sx * 1.9, .28, 2.8); g.add(curb);
+  }
+
+  // ---- 4. Weathered rusted pipe railings with anchored stanchions ----
+  for (const sx of [-1, 1]) {
+    const rx = sx * 1.78;
+    // Upper horizontal approach rail + descending stair rail
+    const topRail = new THREE.Mesh(new THREE.CylinderGeometry(.036, .036, 3.2, 8), MAT.rust);
+    topRail.rotation.x = Math.PI / 2; topRail.position.set(rx, 1.05, 3.0); g.add(topRail);
+    const midRail = new THREE.Mesh(new THREE.CylinderGeometry(.024, .024, 3.2, 8), MAT.rust);
+    midRail.rotation.x = Math.PI / 2; midRail.position.set(rx, .62, 3.0); g.add(midRail);
+    const downRail = new THREE.Mesh(new THREE.CylinderGeometry(.036, .036, 3.4, 8), MAT.rust);
+    downRail.rotation.x = Math.PI / 2 + .52; downRail.position.set(rx, .25, .15); g.add(downRail);
+    for (let i = 0; i < 4; i++) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(.032, .036, 1.1, 8), MAT.rust);
+      p.position.set(rx, .55, 1.5 + i * 1.0); p.castShadow = true; g.add(p);
     }
   }
-  // moss on the concrete top
+
+  // ---- 5. Subtle warm interior light spill & weathered industrial bulkhead lights ----
+  for (let i = 0; i < 2; i++) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(.85, .08, .16), new THREE.MeshStandardMaterial({ color: 0xffe8c2, emissive: 0xffb356, emissiveIntensity: 2.2 }));
+    l.position.set(0, 3.7, -1.6 - i * 1.8); g.add(l);
+  }
+  const pl = new THREE.PointLight(0xffb45c, 12, 13, 1.6); pl.position.set(0, 2.4, -2.2); g.add(pl);
+  const plOut = new THREE.PointLight(0xffd28e, 4.5, 9, 1.8); plOut.position.set(0, 3.4, 1.8); g.add(plOut);
+
+  // ---- 6. Small weathered riveted industrial warning plaque (replaces cartoon blue flask sign) ----
+  const plaqueTex = signTexture((x, w, h) => {
+    x.fillStyle = '#3a3d36'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = '#9c8434'; x.lineWidth = 6; x.strokeRect(6, 6, w - 12, h - 12);
+    // Rust & grime streaks across the plate
+    for (let i = 0; i < 36; i++) {
+      x.fillStyle = `rgba(92,48,22,${.12 + Math.random() * .22})`;
+      x.fillRect(Math.random() * w, Math.random() * h, 4 + Math.random() * 14, 12 + Math.random() * 38);
+    }
+    // Muted distressed yellow hazard triangle on the left
+    x.fillStyle = '#b99628';
+    x.beginPath(); x.moveTo(54, 24); x.lineTo(90, 96); x.lineTo(18, 96); x.closePath(); x.fill();
+    x.strokeStyle = '#1f1e1a'; x.lineWidth = 4; x.stroke();
+    hazardSymbol(x, 54, 70, .42);
+    // Stenciled industrial text
+    x.fillStyle = '#d4ccb4'; x.font = 'bold 20px monospace'; x.fillText('SECTOR 04', 106, 54);
+    x.fillStyle = '#b99628'; x.font = 'bold 16px monospace'; x.fillText('LAB ACCESS', 106, 82);
+    // Corner rivets
+    x.fillStyle = '#222420';
+    for (const [rx, ry] of [[14, 14], [w - 14, 14], [14, h - 14], [w - 14, h - 14]]) { x.beginPath(); x.arc(rx, ry, 4, 0, 7); x.fill(); }
+  }, 256, 128, '#3a3d36');
+  const plaque = box(1.22, .60, .05, new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: .78, metalness: .35 }));
+  plaque.position.set(0, 4.24, 1.86); g.add(plaque);
+
+  // Rust streaks under the lintel + industrial conduit pipes + amber beacon + drainage grate
+  for (const sx of [-1, 1]) {
+    const st = box(.11, 1.5, .02, new THREE.MeshStandardMaterial({ color: 0x5c321a, roughness: .95, transparent: true, opacity: .65 }));
+    st.position.set(sx * 1.55, 3.55, 1.72); g.add(st);
+  }
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, .24, 14), new THREE.MeshStandardMaterial({ color: 0xd98424, emissive: 0xff8a10, emissiveIntensity: 1.6, roughness: .35 }));
+  beacon.position.set(2.45, 5.0, 1.4); g.add(beacon);
+  const cage = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .28, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: .6, metalness: .6, wireframe: true }));
+  cage.position.copy(beacon.position); g.add(cage);
+  const bl = new THREE.PointLight(0xff9c30, 3, 8, 1.8); bl.position.set(2.45, 4.9, 1.9); g.add(bl);
+  anim.push(t => { const k = .55 + .45 * Math.pow(Math.max(0, Math.sin(t * 2.4)), 3); beacon.material.emissiveIntensity = .5 + 1.8 * k; bl.intensity = 1.2 + 3 * k; });
+  for (const dx of [0, .16]) { const cp = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 4.0, 8), MAT.rust); cp.position.set(3.2 + dx, 2.0, 1.68); g.add(cp); }
+  const grate = box(1.3, .04, .52, new THREE.MeshStandardMaterial({ color: 0x2a2c2b, roughness: .75, metalness: .6 })); grate.position.set(0, .02, 4.6); g.add(grate);
+  for (let i = 0; i < 6; i++) { const sl = box(.04, .05, .48, new THREE.MeshStandardMaterial({ color: 0x111212, roughness: .8 })); sl.position.set(-.5 + i * .2, .03, 4.6); g.add(sl); }
+
+  // ---- 7. Grey lichen-covered coastal boulders nestled naturally into the hillside flanks ----
+  const mkBoulder = (sx, sy, sz, px, py, pz, ry) => {
+    const bg = new THREE.IcosahedronGeometry(1, 2);
+    const bp = bg.attributes.position;
+    for (let i = 0; i < bp.count; i++) {
+      const vx = bp.getX(i), vy = bp.getY(i), vz = bp.getZ(i);
+      const n = .82 + .24 * Math.sin(vx * 3.7 + vy * 2.9 + px) * Math.cos(vz * 4.1 - vx * 2.3);
+      bp.setXYZ(i, vx * sx * n, vy * sy * n, vz * sz * n);
+    }
+    bg.computeVertexNormals();
+    const bm = new THREE.Mesh(bg, MAT.coastalBoulder);
+    bm.position.set(px, py, pz); bm.rotation.y = ry; bm.castShadow = bm.receiveShadow = true;
+    g.add(bm);
+  };
+  mkBoulder(1.45, .95, 1.25, -7.2, .35, 1.4, .4);
+  mkBoulder(1.85, 1.15, 1.45,  7.4, .45, 0.8, 1.2);
+  mkBoulder(.95, .62, .85,  -8.4, .18, 3.6, 2.1);
+  mkBoulder(1.10, .72, .92,   8.2, .22, 3.2, .9);
+  mkBoulder(1.30, .82, 1.10, -4.6, 2.6, -1.8, 1.7);
+  mkBoulder(1.40, .88, 1.05,  5.1, 2.5, -1.6, 2.8);
+
   solids.push({ x: S.x - 2.6, z: S.z, r: 1.4 }, { x: S.x + 2.6, z: S.z, r: 1.4 }, { x: S.x, z: S.z - 7.5, r: 7 });
   for (const sx of [-1, 1]) solids.push({ x: S.x + sx * 1.95, z: S.z + 3, r: .6 });
   return { group: g, stairTop: { x: S.x, z: S.z + 3.2 } };

@@ -36,7 +36,8 @@ export function createV2(ctx) {
   function walkableIgnoringATV(x, z) { if (heightAt(x, z) < .35) return false; for (const s of solids) if (s !== atv.solid && Math.hypot(x - s.x, z - s.z) < s.r) return false; return true; }
   const dockATV = findSpot(DX - 9, shoreZ - 7, 0, 8) || { x: DX - 9, z: shoreZ - 8 };
   parkATV(dockATV.x, dockATV.z, Math.PI * .85);
-  boat.x = DX + 3.6; boat.z = D.end - 5; boat.h = Math.PI; boatHome = { x: boat.x, z: boat.z };
+  const BOAT_Y = .38;
+  boat.x = DX + 3.45; boat.z = D.end - 4.8; boat.h = Math.PI; boatHome = { x: boat.x, z: boat.z };
   var boatHome;
 
   const dust = new Particles(scene, 90, { color: 0xb9a98a, size: 1.6, opacity: .55 });
@@ -74,7 +75,7 @@ export function createV2(ctx) {
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = color; g.stroke();
     draw(g);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: true, transparent: true })); s.scale.set(1.1, 1.1, 1); scene.add(s); return s;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: true, transparent: true, opacity: .82 })); s.scale.set(.68, .68, 1); scene.add(s); return s;
   }
   const atvMark = marker('#d9a514', g => { g.fillStyle = '#3b4326'; g.fillRect(22, 58, 84, 26); g.fillRect(36, 40, 56, 22); g.fillStyle = '#111'; g.beginPath(); g.arc(42, 88, 13, 0, 7); g.arc(86, 88, 13, 0, 7); g.fill(); });
   const boatMark = marker('#2f86d6', g => { g.fillStyle = '#233'; g.beginPath(); g.moveTo(24, 62); g.lineTo(104, 62); g.lineTo(88, 86); g.lineTo(40, 86); g.closePath(); g.fill(); g.fillStyle = '#d9a514'; g.fillRect(60, 36, 6, 28); g.beginPath(); g.moveTo(66, 36); g.lineTo(92, 50); g.lineTo(66, 56); g.fill(); });
@@ -468,7 +469,8 @@ export function createV2(ctx) {
     if (bubT > 0) { bubT -= dt; if (bubT <= 0) { bub.classList.remove('on'); bubW = null; return; } }
     const p = bubW.fig.root.getWorldPosition(new THREE.Vector3()); p.y += 2.05; p.project(camera);
     let sx = (p.x * .5 + .5) * innerWidth, sy = (-p.y * .5 + .5) * innerHeight;
-    const bw = bub.offsetWidth / 2; sx = clamp(sx, bw + 6, innerWidth - bw - 6); sy = clamp(sy, bub.offsetHeight + 6, innerHeight - 6);
+    const bw = bub.offsetWidth / 2, topSafe = (innerHeight < 500 || innerWidth < 900) ? 84 : 104;
+    sx = clamp(sx, bw + 10, innerWidth - bw - 10); sy = clamp(sy, topSafe + bub.offsetHeight, innerHeight - 16);
     bub.style.left = sx + 'px'; bub.style.top = sy + 'px';
     if (p.z > 1) bub.style.opacity = '0'; else bub.style.opacity = '';
   }
@@ -640,7 +642,7 @@ export function createV2(ctx) {
     // buoyancy + wave roll
     const bob = Math.sin(t * 1.6) * .07 + Math.sin(t * 2.7 + 1.3) * .035;
     boat.roll += ((Math.sin(t * 1.3) * .035 + clamp(yawRate * boat.speed * .05, -.16, .16)) - boat.roll) * (1 - Math.exp(-dt * 3));
-    boat.obj.position.set(boat.x, bob, boat.z); boat.obj.rotation.set(0, 0, 0); boat.obj.rotateY(boat.h); boat.obj.rotateX(-clamp(boat.speed * .012, -.06, .06) + Math.sin(t * 1.9) * .02); boat.obj.rotateZ(boat.roll);
+    boat.obj.position.set(boat.x, BOAT_Y + bob, boat.z); boat.obj.rotation.set(0, 0, 0); boat.obj.rotateY(boat.h); boat.obj.rotateX(-clamp(boat.speed * .012, -.06, .06) + Math.sin(t * 1.9) * .02); boat.obj.rotateZ(boat.roll);
     boat.obj.userData.prop.rotation.z += dt * (6 + Math.abs(boat.speed) * 6);
     updateWakePlane(dt);
     if (boat.speed > .8) for (let i = 0; i < 2; i++) if (Math.random() < dt * 40) {
@@ -761,7 +763,7 @@ export function createV2(ctx) {
       sndATV.set(true, atv.speed, 13, 0); sndBoat.set(false, 0, 1, 0);
     } else if (mode === 'pass_boat') {
       const bob = Math.sin(t * 1.6) * .07 + Math.sin(t * 2.7 + 1.3) * .035;
-      boat.obj.position.set(boat.x, bob, boat.z); boat.obj.rotation.set(0, 0, 0); boat.obj.rotateY(boat.h);
+      boat.obj.position.set(boat.x, BOAT_Y + bob, boat.z); boat.obj.rotation.set(0, 0, 0); boat.obj.rotateY(boat.h);
       boat.obj.userData.prop.rotation.z += dt * (6 + Math.abs(boat.speed) * 6);
       updateWakePlane(dt);
       driveCamera(dt, boat, 8.5, 3.4, 0);
@@ -774,15 +776,17 @@ export function createV2(ctx) {
       syncATV(dt);
       // moored raft bob
       updateWakePlane(dt);
-      boat.obj.position.set(boat.x, Math.sin(t * 1.4) * .06, boat.z); boat.obj.rotation.set(Math.sin(t * 1.1) * .02, boat.h, Math.sin(t * 1.7) * .03);
+      boat.obj.position.set(boat.x, BOAT_Y + Math.sin(t * 1.4) * .05, boat.z); boat.obj.rotation.set(Math.sin(t * 1.1) * .02, boat.h, Math.sin(t * 1.7) * .03);
       sndATV.set(false, 0, 1, 0); sndBoat.set(false, 0, 1, 0);
     }
     if (mode === 'atv') sndBoat.set(false, 0, 1, 0); if (mode === 'boat') sndATV.set(false, 0, 1, 0);
     dust.update(dt, true); wake.update(dt, false);
     // seated crew in parked? none
     // markers
-    atvMark.visible = mode !== 'atv'; atvMark.position.set(atv.x, atv.obj.position.y + 3.3 + Math.sin(t * 2) * .12, atv.z);
-    boatMark.visible = mode !== 'boat'; boatMark.position.set(boat.x, 2.2 + Math.sin(t * 2 + 1) * .12, boat.z);
+    const dATV = Math.hypot(hero.pos.x - atv.x, hero.pos.z - atv.z);
+    const dBoat = Math.hypot(hero.pos.x - boat.x, hero.pos.z - boat.z);
+    atvMark.visible = mode !== 'atv' && dATV > 26 && dATV < 85; atvMark.position.set(atv.x, atv.obj.position.y + 3.1 + Math.sin(t * 2) * .1, atv.z);
+    boatMark.visible = mode !== 'boat' && dBoat > 26 && dBoat < 85; boatMark.position.set(boat.x, BOAT_Y + 2.1 + Math.sin(t * 2 + 1) * .1, boat.z);
     // contact shadows
     [hero, ...friends].forEach((w, i) => { const b = blobs[i]; const seated = mode !== 'foot'; b.visible = !seated; if (!seated) { const p = w.fig.root.position; b.position.set(p.x, groundY(p.x, p.z) + .035, p.z); } });
     atvBlob.position.set(atv.x, atv.obj.position.y + .03, atv.z); atvBlob.rotation.z = -atv.h;
