@@ -107,8 +107,17 @@ export function buildTerrain(scene) {
     const sand = 1 - smooth(h, .25, 1.7);
     const pd = pathDist(x, z); const path = (1 - smooth(pd, 1.1, 2.2)) * .85;
     wRock[i] = Math.min(1, rock) * (1 - sand); wSand[i] = Math.min(1, sand);
-    const v = .82 + fbm(x * .05 + 20, z * .05, 3) * .36;
+    const v = .74 + fbm(x * .05 + 20, z * .05, 3) * .34;
     c.setRGB(v, v, v);
+    // moorland colour breakup: peat-brown patches, olive grass, purple-brown heather drifts
+    const peat = smooth(fbm(x * .021 + 11, z * .021 + 5, 3), .52, .68);
+    const heath = smooth(fbm(x * .035 + 40, z * .035 + 17, 3), .56, .72);
+    const olive = smooth(fbm(x * .014 + 70, z * .014 + 3, 2), .45, .7);
+    c.lerp(new THREE.Color(.78, .66, .46), peat * .55 * (1 - sand));
+    c.lerp(new THREE.Color(.70, .58, .66), heath * .45 * (1 - sand) * (1 - peat * .5));
+    c.lerp(new THREE.Color(.80, .86, .62), olive * .35 * (1 - sand));
+    const wet = (1 - smooth(h, .15, 1.1)) * smooth(h, -.6, .1);
+    c.multiplyScalar(1 - wet * .38);
     if (path > 0) c.lerp(earth, path * (1 - sand * .3));
     tint.set([c.r, c.g, c.b], i * 3);
   }
@@ -148,18 +157,106 @@ export function buildTerrain(scene) {
 }
 
 export function buildSea(scene) {
-  const g = new THREE.PlaneGeometry(3000, 3000, 1, 1); g.rotateX(-Math.PI / 2);
-  const uni = { uTime: { value: 0 } };
-  const mat = new THREE.MeshPhysicalMaterial({ color: 0x1d3b44, roughness: .18, metalness: 0, clearcoat: .6, clearcoatRoughness: .12, normalMap: tx('coast_sand_rocks_02', 'n', 400), normalScale: new THREE.Vector2(.35, .35), envMapIntensity: 1.1 });
-  mat.onBeforeCompile = sh => {
-    sh.uniforms.uTime = uni.uTime;
-    sh.fragmentShader = 'uniform float uTime;\n' + sh.fragmentShader.replace('#include <normal_fragment_maps>', [
-      'vec3 mapN = texture2D(normalMap, vNormalMapUv + vec2(uTime * .012, uTime * .007)).xyz * 2.0 - 1.0;',
-      'vec3 mapN2 = texture2D(normalMap, vNormalMapUv * 2.3 - vec2(uTime * .009, uTime * .015)).xyz * 2.0 - 1.0;',
-      'mapN = normalize(vec3(mapN.xy + mapN2.xy, mapN.z));',
-      'mapN.xy *= normalScale;',
-      'normal = normalize(tbn * mapN);'].join('\n'));
+  // North Atlantic water: subdivided grid (dense near the island) with Gerstner swell,
+  // depth tint from a baked shore map, Fresnel sky reflection, sun glitter, whitecaps and shore foam.
+  const N = 300, S = 3000, g = new THREE.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
+  {
+    const pos = g.attributes.position;
+    const warp = v => Math.sign(v) * Math.pow(Math.abs(v) / (S / 2), 2.1) * (S / 2);
+    for (let i = 0; i < pos.count; i++) { pos.setX(i, warp(pos.getX(i))); pos.setZ(i, warp(pos.getZ(i))); }
+  }
+  const TS = 512, EXT = 190;
+  const data = new Uint8Array(TS * TS * 4);
+  for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
+    const x = (i / (TS - 1) * 2 - 1) * EXT, z = (j / (TS - 1) * 2 - 1) * EXT;
+    const d = inland(x, z), h = heightAt(x, z);
+    const k = (j * TS + i) * 4;
+    data[k] = Math.round(THREE.MathUtils.clamp(d * 2.5 + .5, 0, 1) * 255);
+    data[k + 1] = Math.round(THREE.MathUtils.clamp((h + 6) / 30, 0, 1) * 255);
+    data[k + 2] = 0; data[k + 3] = 255;
+  }
+  const shoreTex = new THREE.DataTexture(data, TS, TS, THREE.RGBAFormat); shoreTex.magFilter = shoreTex.minFilter = THREE.LinearFilter; shoreTex.needsUpdate = true;
+  const uni = {
+    uTime: { value: 0 }, uShore: { value: shoreTex }, uExt: { value: EXT },
+    uSunDir: { value: new THREE.Vector3(-40, 70, 30).normalize() }, uSunCol: { value: new THREE.Color(0xfff4e0) },
+    uZen: { value: new THREE.Color(0x7f9cb4) }, uHor: { value: new THREE.Color(0xc9d3d8) },
+    uNight: { value: 0 }, uDeep: { value: new THREE.Color(0x0d2a36) }, uShallow: { value: new THREE.Color(0x2f7a78) },
   };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
+    vertexShader: [
+      'uniform float uTime; varying vec3 vW; varying vec3 vN; varying float vCrest;',
+      '#include <fog_pars_vertex>',
+      'vec3 gerst(vec2 p, vec2 d, float steep, float wl, float t, inout vec3 n){',
+      '  float k = 6.28318 / wl; float c = sqrt(9.8 / k); float f = k * (dot(d, p) - c * t); float a = steep / k;',
+      '  n.x -= d.x * steep * cos(f); n.z -= d.y * steep * cos(f); n.y -= steep * sin(f);',
+      '  return vec3(d.x * a * cos(f), a * sin(f), d.y * a * cos(f)); }',
+      'void main(){',
+      '  vec3 p = position; vec2 xz = p.xz; vec3 n = vec3(0.0, 1.0, 0.0); vec3 disp = vec3(0.0);',
+      '  float dist = length(xz); float fade = 1.0 - smoothstep(260.0, 900.0, dist);',
+      '  disp += gerst(xz, normalize(vec2(0.8, 0.6)), 0.16 * fade, 34.0, uTime, n);',
+      '  disp += gerst(xz, normalize(vec2(-0.3, 0.95)), 0.14 * fade, 19.0, uTime * 1.05, n);',
+      '  disp += gerst(xz, normalize(vec2(0.95, -0.3)), 0.10 * fade, 9.5, uTime * 1.1, n);',
+      '  vCrest = disp.y;',
+      '  p += disp;',
+      '  vN = normalize(n);',
+      '  vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz;',
+      '  vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;',
+      '  #include <fog_vertex>',
+      '}',
+    ].join('\n'),
+    fragmentShader: [
+      'uniform float uTime, uExt, uNight; uniform sampler2D uShore; uniform vec3 uSunDir, uSunCol, uZen, uHor, uDeep, uShallow;',
+      '#include <fog_pars_fragment>',
+      'varying vec3 vW; varying vec3 vN; varying float vCrest;',
+      'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }',
+      'float fbm(vec2 p){ float s = 0.0, a = .5; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.07 + vec2(1.7, 9.2); a *= .5; } return s; }',
+      'void main(){',
+      '  vec2 suv = vW.xz / (2.0 * uExt) + 0.5;',
+      '  float inb = step(0.0, suv.x) * step(suv.x, 1.0) * step(0.0, suv.y) * step(suv.y, 1.0);',
+      '  vec4 sm = texture2D(uShore, clamp(suv, 0.0, 1.0));',
+      '  float d = (sm.r - 0.5) / 2.5; d = mix(-0.4, d, inb);',
+      '  float th = sm.g * 30.0 - 6.0;',
+      '  float depth = clamp(-th / 4.0, 0.0, 1.0);',
+      '  depth = mix(1.0, depth, inb);',
+      '  vec2 p = vW.xz;',
+      '  float e = 0.35;',
+      '  vec2 q1 = p * 0.21 + vec2(uTime * 0.05, uTime * 0.035);',
+      '  vec2 q2 = p * 0.62 - vec2(uTime * 0.07, uTime * 0.045);',
+      '  vec2 q3 = p * 1.7 + vec2(uTime * 0.11, -uTime * 0.08);',
+      '  float h0 = fbm(q1) * 1.0 + fbm(q2) * 0.45 + fbm(q3) * 0.16;',
+      '  float hx = fbm(q1 + vec2(e * 0.21, 0.0)) + fbm(q2 + vec2(e * 0.62, 0.0)) * 0.45 + fbm(q3 + vec2(e * 1.7, 0.0)) * 0.16;',
+      '  float hz = fbm(q1 + vec2(0.0, e * 0.21)) + fbm(q2 + vec2(0.0, e * 0.62)) * 0.45 + fbm(q3 + vec2(0.0, e * 1.7)) * 0.16;',
+      '  vec3 n = normalize(vN + vec3(-(hx - h0) * 1.6, 0.0, -(hz - h0) * 1.6));',
+      '  vec3 V = normalize(cameraPosition - vW);',
+      '  float fres = pow(1.0 - max(dot(n, V), 0.0), 4.0);',
+      '  vec3 R = reflect(-V, n);',
+      '  vec3 sky = mix(uHor, uZen, clamp(R.y * 1.6, 0.0, 1.0));',
+      '  vec3 body = mix(uShallow, uDeep, smoothstep(0.0, 0.75, depth));',
+      '  body *= 0.85 + 0.3 * h0;',
+      '  body += vec3(0.05, 0.12, 0.11) * smoothstep(0.1, 0.6, vCrest) * (1.0 - depth * .5);',
+      '  vec3 col = mix(body, sky, clamp(0.12 + fres * 0.85, 0.0, 1.0));',
+      '  vec3 H = normalize(V + uSunDir);',
+      '  float spec = pow(max(dot(n, H), 0.0), 220.0) * 2.2 + pow(max(dot(n, H), 0.0), 40.0) * 0.12;',
+      '  col += uSunCol * spec * (1.0 - uNight * 0.6);',
+      '  float steep = 1.0 - n.y;',
+      '  float wc = smoothstep(0.10, 0.22, steep) * smoothstep(0.45, 0.7, fbm(p * 0.9 + uTime * 0.1)) * smoothstep(0.3, 0.8, depth);',
+      '  float shore = smoothstep(-0.075, -0.028, d) * (1.0 - smoothstep(-0.004, 0.02, d));',
+      '  float lace = fbm(p * 0.55 + vec2(uTime * 0.06, -uTime * 0.04));',
+      '  float sf = shore * smoothstep(0.38, 0.62, lace + shore * 0.25);',
+      '  float foam = clamp(wc * 0.7 + sf * 0.8, 0.0, 1.0);',
+      '  col = mix(col, mix(vec3(0.92, 0.94, 0.94), vec3(0.5, 0.56, 0.66), uNight), foam);',
+      '  col *= mix(1.0, 0.35, uNight);',
+      '  gl_FragColor = vec4(col, 1.0);',
+      '  #include <tonemapping_fragment>',
+      '  #include <colorspace_fragment>',
+      '  #include <fog_fragment>',
+      '}',
+    ].join('\n'),
+    fog: true,
+  });
+  for (const k in uni) mat.uniforms[k] = uni[k];
   const m = new THREE.Mesh(g, mat); m.position.y = SEA - .05; m.name = 'sea'; scene.add(m);
   return { mesh: m, uni };
 }
@@ -219,7 +316,7 @@ export class Grass {
       const dens = this.mask(x, z); if (keep > dens) continue;
       p.set(x, heightAt(x, z) - .03, z); q.setFromAxisAngle(up, rot); s.set(sc, sc * (.8 + rnd() * .5), sc);
       m.compose(p, q, s); t.im.setMatrixAt(n, m);
-      c.setHSL(.23 + cv * .04, .34 + cv * .12, .42 + cv * .16); t.im.setColorAt(n, c); n++;
+      c.setHSL(.19 + cv * .07, .24 + cv * .12, .27 + cv * .13); t.im.setColorAt(n, c); n++;
     }
     t.im.count = n; t.im.instanceMatrix.needsUpdate = true; t.im.instanceColor.needsUpdate = true;
   }

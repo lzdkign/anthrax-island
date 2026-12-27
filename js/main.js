@@ -13,6 +13,7 @@ import { createV3 } from './v03.js';
 import { createV4 } from './v04.js';
 import { createV5 } from './v05.js';
 import { createLab } from './lab.js';
+import { buildNature, buildSurf, buildMountains } from './exterior.js';
 
 const $ = s => document.querySelector(s);
 const Q = new URLSearchParams(location.search);
@@ -37,6 +38,7 @@ Voice.on((ev, id) => { if (ev === 'change') { cap.textContent = LINES[id] ? LINE
 const save = (() => { try { return JSON.parse(localStorage.getItem('anthrax.v1')) || {}; } catch (e) { return {}; } })();
 const saveWrite = () => { try { localStorage.setItem('anthrax.v1', JSON.stringify(save)); } catch (e) { } };
 
+let nature = null, surf = null, mountains = null;
 let hero, friends = [], v2 = null, v3 = null, v4 = null, v5 = null, lab = null, light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
 const clock = new THREE.Clock();
 const WALK = 1.35, JOG = 3.0, RUN = 5.4; let runHeld = false;
@@ -44,7 +46,7 @@ const anim = [];
 
 // ---------- characters ----------
 class Walker {
-  constructor(kind, suitId) { this.fig = new Figure(kind); this.fig.dress(suitId); scene.add(this.fig.root); this.pos = new THREE.Vector3(); this.vel = new THREE.Vector2(); this.heading = 0; this.speed = 0; }
+  constructor(kind, suitId, look = null) { this.fig = new Figure(kind); this.fig.look = look; this.fig.dress(suitId); scene.add(this.fig.root); this.pos = new THREE.Vector3(); this.vel = new THREE.Vector2(); this.heading = 0; this.speed = 0; }
   place(x, z, h = 0) { this.pos.set(x, groundY(x, z), z); this.heading = h; this.vel.set(0, 0); this.sync(); }
   sync() { this.fig.root.position.copy(this.pos); this.fig.root.rotation.y = this.heading; }
 }
@@ -88,17 +90,18 @@ async function boot() {
     light = buildSky(scene, renderer, isMobile);
     buildTerrain(scene); sea = buildSea(scene);
     landmarks = buildLandmarks(scene);
+    nature = buildNature(scene, { mobile: isMobile }); surf = buildSurf(scene); mountains = buildMountains(scene);
     grass = new Grass(scene, { perTile: isMobile ? 650 : 1000, mask: (x, z) => {
       const h = heightAt(x, z); if (h < 1.6 || inland(x, z) < .03) return 0;
       if (pathDist(x, z) < 1.8) return .15;
       for (const s of Object.values(SITES)) if (Math.hypot(x - s.x, z - s.z) < s.r * .75) return .2;
       return .95;
     } });
-    hero = new Walker('eli', suit || 'yellow');
+    hero = new Walker('eli', suit || 'yellow', { hair: 0x6b4a2a, style: 'short' });
     const D = SITES.dock, dz = landmarks.dock.z0 - 1;
     hero.place(D.x, dz, Math.PI);
     for (const f of FRIENDS) {
-      const w = new Walker('eli', f.suit); w.place(D.x + f.dx, dz + f.dz, 0); w.info = f; w.n = 0; friends.push(w);
+      const w = new Walker('daniel', f.suit, { james: { hair: 0x2a211c, style: 'short', beard: 0x2e241d }, michael: { hair: 0x8a8a86, style: 'short', beard: 0x8f8f8a }, nathan: { hair: 0x1d1712, style: 'crop', beard: 0x241c16 }, pip: { hair: 0xb5763a, style: 'swept' } }[f.id]); w.place(D.x + f.dx, dz + f.dz, 0); w.info = f; w.n = 0; friends.push(w);
     }
     // beacons + cues at landmarks
     const bc = { camp: 0xffc23a, ruins: 0xbfe3ff, bunker: 0xffe27a, charlie: 0xff7a5a, facility: 0xc8f0a0, dock: 0xffffff };
@@ -235,6 +238,9 @@ const said = {}; let seaSaid = -1e9, t = 0, lastSite = null;
 function update(dt) {
   t += dt;
   if (sea) sea.uni.uTime.value = t;
+  if (nature) nature.update(dt);
+  if (surf) surf.uni.uTime.value = t;
+  if (sea && sea.uni.uHor && v3) { const nk = v3.debug().nightK; sea.uni.uNight.value = nk; if (surf) surf.uni.uNight.value = nk; if (mountains) { mountains.uni.uNight.value = nk; mountains.uni.uHaze.value.copy(scene.fog.color); } if (v3.skyColors) { sea.uni.uHor.value.copy(v3.skyColors().hor); sea.uni.uZen.value.copy(v3.skyColors().zen); } }
   for (const a of (landmarks ? landmarks.anim : [])) a(t);
   for (const b of Object.values(beacons)) { b.ring.scale.setScalar(1 + .12 * Math.sin(t * 2.2)); b.ring.material.opacity = .55 + .25 * Math.sin(t * 2.2); }
   if (started && phase === 'play' && v2 && v2.mode() !== 'foot') {

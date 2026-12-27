@@ -31,6 +31,9 @@ const SKY_FS = [
   'uniform vec3 uZen, uHor, uGlow, uSunDir, uMoonDir; uniform float uNight, uStars, uDisc, uTime;',
   'varying vec3 vDir;',
   'float hash(vec3 p){ p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+  'float hash2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+  'float noise2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash2(i), hash2(i + vec2(1, 0)), f.x), mix(hash2(i + vec2(0, 1)), hash2(i + vec2(1, 1)), f.x), f.y); }',
+  'float fbm2(vec2 p){ float s = 0.0, a = .5; mat2 m = mat2(1.6, 1.2, -1.2, 1.6); for (int i = 0; i < 5; i++) { s += a * noise2(p); p = m * p + vec2(3.1, 1.7); a *= .5; } return s; }',
   'void main(){',
   '  vec3 d = normalize(vDir);',
   '  float h = d.y;',
@@ -53,6 +56,26 @@ const SKY_FS = [
   '  float crescent = smoothstep(0.99955, 0.99975, dot(d, normalize(uMoonDir + vec3(0.012, 0.006, 0.0))));',
   '  col += vec3(0.92, 0.94, 1.0) * max(moon - crescent * 0.85, 0.0) * uNight * 1.5;',
   '  col += vec3(0.55, 0.65, 0.9) * pow(max(md, 0.0), 90.0) * uNight * 0.35;',
+  '  if (h > -0.01) {',
+  '    vec2 cp = d.xz / (max(h, 0.0) + 0.18);',
+  '    cp += vec2(uTime * 0.004, uTime * 0.0015);',
+  '    float warp = fbm2(cp * 0.55 + 4.0);',
+  '    float cl = fbm2(cp * 0.9 + warp * 1.4);',
+  '    float cov = smoothstep(0.46, 0.70, cl);',
+  '    float detail = fbm2(cp * 3.2 + warp);',
+  '    cov *= 0.75 + 0.35 * detail;',
+  '    cov *= smoothstep(-0.01, 0.10, h);',
+  '    float lit = smoothstep(0.35, 0.75, cl + detail * 0.2);',
+  '    vec3 cloudDark = mix(uHor * 0.62, vec3(0.10, 0.12, 0.20), uNight);',
+  '    vec3 cloudLit = mix(vec3(1.0, 0.99, 0.96), uGlow * 1.05, 1.0 - uDisc * 0.0) ;',
+  '    cloudLit = mix(cloudLit, uGlow, (1.0 - uDisc) * 0.55);',
+  '    cloudLit = mix(cloudLit, vec3(0.22, 0.26, 0.40), uNight);',
+  '    float sunSide = pow(sd, 3.0);',
+  '    vec3 cc = mix(cloudDark, cloudLit, clamp(lit * 0.8 + sunSide * 0.35, 0.0, 1.0));',
+  '    col = mix(col, cc, clamp(cov, 0.0, 0.92));',
+  '    float hz = exp(-max(h, 0.0) * 9.0);',
+  '    col = mix(col, uHor * 1.02, hz * 0.35);',
+  '  }',
   '  gl_FragColor = vec4(col, 1.0);',
   '  #include <tonemapping_fragment>',
   '  #include <colorspace_fragment>',
@@ -187,10 +210,10 @@ export function createV3(ctx) {
     skyU.uZen.value.copy(a.zen).lerp(b.zen, k); skyU.uHor.value.copy(a.hor).lerp(b.hor, k); skyU.uGlow.value.copy(a.glow).lerp(b.glow, k);
     nightK = lerp(a.night, b.night, k); starsK = lerp(a.stars, b.stars, k);
     skyU.uNight.value = nightK; skyU.uStars.value = starsK; skyU.uDisc.value = lerp(a.disc, b.disc, k);
-    const dayK = 1 - smooth(nightK, 0.0, .3);   // 1 = original photo sky, 0 = painted sky dome
-    if (dayBg) { scene.background = dayK > .999 ? dayBg : skyU.uHor.value; scene.backgroundIntensity = dayBgI; }
-    sky.visible = dayK <= .999;
-    sky.material.transparent = dayK > .001; sky.material.opacity = 1 - dayK;
+    // exterior pass: always use the procedural sky dome (clouds, haze) for a cohesive Scottish coastal sky
+    if (dayBg) { scene.background = skyU.uHor.value; scene.backgroundIntensity = dayBgI; }
+    sky.visible = true;
+    sky.material.transparent = false; sky.material.opacity = 1;
     light.sun.color.copy(a.sun).lerp(b.sun, k); light.sun.intensity = lerp(a.sunI, b.sunI, k);
     light.hemi.color.copy(a.hs).lerp(b.hs, k); light.hemi.groundColor.copy(a.hg).lerp(b.hg, k); light.hemi.intensity = lerp(a.hi, b.hi, k);
     scene.environmentIntensity = lerp(a.env, b.env, k);
@@ -321,6 +344,7 @@ export function createV3(ctx) {
     setEnergy(e) { energy = clamp(e, 0, 100); }, getEnergy: () => energy,
     pause(p = true) { paused = p; }, setSpeed(s) { speed = s; },
     get sleeping() { return sleepT >= 0; }, tent: TENT,
+    skyColors: () => ({ hor: skyU.uHor.value, zen: skyU.uZen.value }),
     debug: () => ({ hour: +hour.toFixed(2), energy: +energy.toFixed(1), nightK: +nightK.toFixed(2), starsK: +starsK.toFixed(2), sleepT: +sleepT.toFixed(2), paused, calls: renderer.info.render.calls }),
   };
 }

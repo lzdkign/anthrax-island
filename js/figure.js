@@ -301,18 +301,102 @@ function armStripe(f, col) {
     f.gear(b, mesh(new THREE.CylinderGeometry(.052 * k, .052 * k, .2 * k, 14, 1, true), M.paint(col, .5), J[b].x + (b.endsWith('L') ? .012 : -.012) * k, y0, z));
   }
 }
+
+// ---------- exterior pass: field-suit details (ripstop seams, belt, pockets, reflective bands, boots) ----------
+function ripstopize(mat) {
+  if (mat.userData.ripstop) return mat;
+  const m = mat.clone(); m.userData.ripstop = true;
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', [
+      '#include <map_fragment>',
+      'vec2 rg = vMapUv * 26.0; vec2 rf = abs(fract(rg) - 0.5);',
+      'float grid = smoothstep(0.44, 0.5, max(rf.x, rf.y));',
+      'diffuseColor.rgb *= 1.0 - grid * 0.10;',
+      'float crease = sin(vMapUv.y * 90.0 + sin(vMapUv.x * 40.0) * 2.0) * 0.5 + 0.5;',
+      'diffuseColor.rgb *= 0.95 + crease * 0.07;',
+    ].join('\n'));
+  };
+  m.customProgramCacheKey = () => 'ripstop';
+  return m;
+}
+function fieldDetails(f, col) {
+  const J = f.rig.J, k = f.a.k, boy = f.kind === 'eli';
+  const dark = M.rubber(0x1a1b1d, .55), refl = new THREE.MeshStandardMaterial({ color: 0xd9dde0, roughness: .35, metalness: .25, emissive: 0x33383c, emissiveIntensity: .25 });
+  const seam = M.paint(new THREE.Color(col).multiplyScalar(.72).getHex(), .7);
+  const cx = J.chest.x, pelvisY = J.pelvis.y;
+  // waist belt with buckle
+  const bw = (boy ? .15 : .17) * k * 1.0;
+  const belt = mesh(new THREE.CylinderGeometry(bw, bw * 1.02, .045 * k, 24, 1, true), dark, J.pelvis.x, pelvisY + .07 * k, J.pelvis.z); belt.scale.z = .78; f.gear('pelvis', belt);
+  const buckle = mesh(new THREE.BoxGeometry(.045 * k, .035 * k, .012 * k), M.metal(0x8a8d90, .35), J.pelvis.x, pelvisY + .07 * k, J.pelvis.z + bw * .8); f.gear('pelvis', buckle);
+  // chest pocket with flap + small badge
+  const front = J.chest.z + (boy ? .105 : .13) * k;
+  f.gear('chest', mesh(new THREE.BoxGeometry(.07 * k, .08 * k, .018 * k), seam, cx - .07 * k, J.chest.y - .03 * k, front));
+  f.gear('chest', mesh(new THREE.BoxGeometry(.074 * k, .022 * k, .02 * k), dark, cx - .07 * k, J.chest.y + .012 * k, front + .002 * k));
+  // front zip line from collar to waist
+  const zipTop = J.neck.y - .02 * k, zipBot = pelvisY + .1 * k;
+  f.gear('chest', mesh(new THREE.BoxGeometry(.012 * k, zipTop - zipBot, .008 * k), dark, cx, (zipTop + zipBot) / 2, front + .004 * k));
+  // reflective bands around upper arms and thighs
+  for (const s of ['L', 'R']) {
+    const sh = J['sh' + s], el = J['el' + s];
+    const ux = sh.x + (el.x - sh.x) * .55, uy = sh.y + (el.y - sh.y) * .55, uz = sh.z + (el.z - sh.z) * .55;
+    const band = mesh(new THREE.CylinderGeometry(.058 * k, .056 * k, .035 * k, 16, 1, true), refl, ux, uy, uz);
+    band.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(el.x - sh.x, el.y - sh.y, el.z - sh.z).normalize());
+    f.gear('sh' + s, band);
+    const kn = J['kn' + s], an = J['an' + s];
+    const lx = kn.x + (an.x - kn.x) * .45, ly = kn.y + (an.y - kn.y) * .45, lz = kn.z + (an.z - kn.z) * .45;
+    const lb = mesh(new THREE.CylinderGeometry(.07 * k, .066 * k, .035 * k, 16, 1, true), refl, lx, ly, lz);
+    lb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(an.x - kn.x, an.y - kn.y, an.z - kn.z).normalize());
+    f.gear('kn' + s, lb);
+    // boot: dark rubber foot with sole, over the suit boot colour
+    const toe = J['toe' + s];
+    const boot = mesh(new THREE.SphereGeometry(1, 16, 10), M.rubber(0x202123, .6), an.x, an.y - .025 * k, (an.z + toe.z) / 2 + .01 * k);
+    boot.scale.set(.062 * k, .05 * k, .125 * k); f.gear('an' + s, boot);
+    const sole = mesh(new THREE.BoxGeometry(.115 * k, .022 * k, .25 * k), M.rubber(0x0d0d0e, .9), an.x, .012 * k, (an.z + toe.z) / 2 + .015 * k); f.gear('an' + s, sole);
+    // knee pad seam
+    f.gear('kn' + s, mesh(new THREE.SphereGeometry(.052 * k, 12, 8), seam, kn.x, kn.y, kn.z + .035 * k));
+  }
+  // backpack shoulder straps over the chest
+  for (const sx of [-1, 1]) {
+    const st = mesh(new THREE.BoxGeometry(.035 * k, .26 * k, .014 * k), dark, cx + sx * .075 * k, J.chest.y + .02 * k, front - .004 * k);
+    st.rotation.z = sx * .08; f.gear('chest', st);
+  }
+}
+// distinct faces: hair / beard caps visible inside the clear hood
+const LOOKS = {
+  charlie: { hair: 0x6b4a2a, style: 'short' },
+  james:   { hair: 0x2a211c, style: 'short', beard: 0x2e241d },
+  michael: { hair: 0x8a8a86, style: 'short', beard: 0x8f8f8a },
+  nathan:  { hair: 0x1d1712, style: 'crop', beard: 0x241c16 },
+  pip:     { hair: 0xb5763a, style: 'swept', beard: null },
+};
+function faceLook(f, look) {
+  if (!look) return;
+  const a = f.a, R = a.R, C = a.C;
+  const hairM = new THREE.MeshStandardMaterial({ color: look.hair, roughness: .95 });
+  const hair = mesh(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, look.style === 'crop' ? Math.PI * .40 : Math.PI * .47), hairM);
+  hair.scale.set(R * 1.07, R * 1.08, R * 1.07); hair.position.set(C.x, C.y + R * .06, C.z - R * .04);
+  if (look.style === 'swept') hair.rotation.x = -.12;
+  f.gear('head', hair);
+  if (look.beard) {
+    const bm = new THREE.MeshStandardMaterial({ color: look.beard, roughness: 1 });
+    const b = mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, Math.PI * .55, Math.PI * .42), bm);
+    b.scale.set(R * .93, R * .98, R * .95); b.position.set(C.x, C.y - R * .04, C.z + R * .03); f.gear('head', b);
+  }
+}
 function sealedSuit(f, col, { tank = false, stripe = null, patch = null, rough = .3 } = {}) {
   const boy = f.kind === 'eli';
-  const mat = M.coated(col, rough + .08, .85); // v0.2: stronger fabric weave normal
+  const mat = ripstopize(M.coated(col, rough + .08, .85)); // exterior pass: matte ripstop fabric, not glossy plastic
   f.shell(['clothes'], ['body', 'upper', 'fore', 'leg'], boy ? .04 : .034, mat, 'S1' + col, { fore: .034 }, 8);
   f.shell(['body'], ['upper', 'fore', 'leg', 'body', 'neck'], boy ? .044 : .038, mat, 'S2' + col, { fore: .036, neck: .05 });
   f.shell(['body'], ['hand'], .013, M.rubber(0x1d1d1f, .5), 'S3');
-  f.boots(M.rubber(col, .38), 'S' + col, boy ? .046 : .04);
+  f.boots(M.rubber(0x232426, .62), 'Sdark', boy ? .05 : .044); // exterior pass: dark rubber field boots instead of suit-coloured galoshes
   f.gear('head', clearHood(f.a, mat));
   if (tank) { f.gear('chest', backpackTank(f.a, f.rig.J)); f.gear('chest', tankHose(f.a, f.rig.J)); }
   suitTape(f);
   if (stripe) armStripe(f, stripe);
   if (patch) chestPatch(f, patch);
+  fieldDetails(f, col);
+  faceLook(f, f.look);
   return { hide: ['clothes', 'shoes', 'hair'] };
 }
 export const ISLAND_SUITS = {

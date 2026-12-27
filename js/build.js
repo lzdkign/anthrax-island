@@ -21,7 +21,7 @@ function mats() {
   MAT.wood = new THREE.MeshStandardMaterial({ map: tx('canvas', 'c', 2), color: 0x7a6244, roughness: .9 });
   MAT.plank = new THREE.MeshStandardMaterial({ color: 0x6b563c, roughness: .85, map: tx('canvas', 'c', 1) });
   MAT.rust = texMat('green_metal_rust', 0x8a6a55, 1);
-  MAT.tent = new THREE.MeshPhysicalMaterial({ color: 0xd9a520, roughness: .62, sheen: .5, sheenColor: new THREE.Color(0xffe39a), side: THREE.DoubleSide, map: tx('canvas', 'c', 3), normalMap: tx('canvas', 'n', 3) });
+  MAT.tent = new THREE.MeshPhysicalMaterial({ color: 0xb89a62, roughness: .62, sheen: .5, sheenColor: new THREE.Color(0xffe39a), side: THREE.DoubleSide, map: tx('canvas', 'c', 3), normalMap: tx('canvas', 'n', 3) });
   MAT.dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0a, roughness: 1 });
   MAT.bone = new THREE.MeshStandardMaterial({ color: 0xd8d0bd, roughness: .8 });
   MAT.horn = new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: .7 });
@@ -104,38 +104,167 @@ function scatterRocks(scene) {
 }
 
 // ---------- dock ----------
+// exterior pass: weathered timber jetty — varied grey-brown planks with gaps, nail heads, bolted stringers,
+// barnacled pilings with tide/algae bands, rope handrail on the seaward half, mooring cleats, tyre fenders.
+function dockWoodTex() {
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const x = cv.getContext('2d');
+  x.fillStyle = '#8a7d6a'; x.fillRect(0, 0, 256, 256);
+  let sd = 7; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  for (let i = 0; i < 260; i++) { const y = r() * 256; x.strokeStyle = 'rgba(' + (r() < .5 ? '40,32,24,' : '200,190,170,') + (.08 + r() * .18) + ')'; x.lineWidth = .6 + r() * 2.2; x.beginPath(); x.moveTo(0, y); for (let px = 0; px <= 256; px += 16) x.lineTo(px, y + Math.sin(px * .04 + i) * 2.5); x.stroke(); }
+  for (let i = 0; i < 9; i++) { const kx = r() * 256, ky = r() * 256; for (let k = 1; k < 5; k++) { x.strokeStyle = 'rgba(45,35,25,.35)'; x.lineWidth = 1; x.beginPath(); x.ellipse(kx, ky, k * 3, k * 1.6, 0, 0, 7); x.stroke(); } }
+  for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(30,26,20,' + (.2 + r() * .3) + ')'; x.fillRect(r() * 256, r() * 256, 1 + r() * 2, 6 + r() * 30); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
 function buildDock(scene) {
   const g = new THREE.Group(); const S = SITES.dock;
   const shore = S.z - 4; let z0 = shore;
-  // find shoreline z where height ~ .4
   for (let z = S.z - 20; z < S.z + 30; z += .5) if (heightAt(S.x, z) < .4) { z0 = z; break; }
   const len = 22, w = 3.2, deckY = 1.25;
-  for (let i = 0; i < len / .32; i++) { const p = box(w, .08, .28, MAT.plank); p.position.set(0, deckY, z0 - 3 + i * .32); g.add(p); }
-  for (const sx of [-1, 1]) {
-    const beam = box(.18, .22, len + 3, MAT.wood); beam.position.set(sx * (w / 2 - .15), deckY - .15, z0 - 3 + (len) / 2); g.add(beam);
-    for (let i = 0; i < 7; i++) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, 4, 10), MAT.wood); post.position.set(sx * (w / 2 - .1), deckY - 2, z0 - 2.5 + i * 3.6); post.castShadow = true; g.add(post); }
+  const woodTex = dockWoodTex();
+  const plankTints = [0xa39a88, 0x8f8472, 0xb0a48c, 0x7d7466, 0x9c8a70, 0x877c6c, 0xa89880];
+  const plankMats = plankTints.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .92, map: woodTex }));
+  const beamMat = new THREE.MeshStandardMaterial({ color: 0x6e6252, roughness: .95, map: woodTex });
+  const pileMat = new THREE.MeshStandardMaterial({ color: 0x5e5446, roughness: .95, map: woodTex });
+  const nailMat = new THREE.MeshStandardMaterial({ color: 0x3a332c, roughness: .6, metalness: .6 });
+  const n = Math.floor(len / .32);
+  for (let i = 0; i < n; i++) {
+    const p = box(w - (i % 9 === 4 ? .04 : 0), .08, .27, plankMats[(i * 3 + (i >> 2)) % plankMats.length]);
+    p.position.set(((i * 7) % 5 - 2) * .006, deckY + ((i * 5) % 3 - 1) * .006, z0 - 3 + i * .32 + .14);
+    p.rotation.y = ((i * 11) % 7 - 3) * .0025; g.add(p);
+    if (i % 2 === 0) for (const sx of [-1, 1]) { const nl = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .006, 8), nailMat); nl.position.set(sx * (w / 2 - .15), p.position.y + .042, p.position.z); g.add(nl); }
   }
-  // v0.2: old white placeholder dinghy removed; the motorized expedition raft (vehicles.js) is moored here
+  // edge fascia boards
+  for (const sx of [-1, 1]) { const fa = box(.06, .2, len + .1, beamMat); fa.position.set(sx * (w / 2 + .02), deckY - .06, z0 - 3 + len / 2); g.add(fa); }
+  const algaeMat = new THREE.MeshStandardMaterial({ color: 0x2f3d24, roughness: 1 });
+  const barnMat = new THREE.MeshStandardMaterial({ color: 0xcfc9ba, roughness: .85 });
+  const tideMat = new THREE.MeshStandardMaterial({ color: 0x3b3326, roughness: .8 });
+  for (const sx of [-1, 1]) {
+    const beam = box(.18, .22, len + 3, beamMat); beam.position.set(sx * (w / 2 - .15), deckY - .15, z0 - 3 + (len) / 2); g.add(beam);
+    for (let i = 0; i < 7; i++) {
+      const pz = z0 - 2.5 + i * 3.6;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.13, .16, 4.4, 12), pileMat); post.position.set(sx * (w / 2 - .1), deckY - 2.2, pz); post.rotation.z = sx * ((i % 3) - 1) * .012; post.castShadow = true; g.add(post);
+      // tide stain band and green algae at the waterline, barnacles just below
+      const tide = new THREE.Mesh(new THREE.CylinderGeometry(.166, .17, .55, 12, 1, true), tideMat); tide.position.set(post.position.x, .28, pz); g.add(tide);
+      const alg = new THREE.Mesh(new THREE.CylinderGeometry(.172, .176, .28, 12, 1, true), algaeMat); alg.position.set(post.position.x, -.02, pz); g.add(alg);
+      for (let k = 0; k < 7; k++) { const a = k * 2.4 + i; const bn = new THREE.Mesh(new THREE.ConeGeometry(.035, .04, 6), barnMat); bn.position.set(post.position.x + Math.cos(a) * .16, -.12 - (k % 3) * .09, pz + Math.sin(a) * .16); bn.lookAt(post.position.x + Math.cos(a) * 2, bn.position.y, pz + Math.sin(a) * 2); bn.rotateX(Math.PI / 2); g.add(bn); }
+      // diagonal brace to the stringer
+      if (i > 0 && i < 6) { const br = box(.08, .08, 1.5, beamMat); br.position.set(sx * (w / 2 - .12), deckY - .75, pz + .5); br.rotation.x = sx * .0 + .75; g.add(br); }
+      // bolt heads on the pile tops
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .03, 6), nailMat); bolt.rotation.z = Math.PI / 2; bolt.position.set(sx * (w / 2 + .06), deckY - .16, pz); g.add(bolt);
+    }
+  }
+  // rope handrail along the seaward part of one side, sagging between posts
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xb9a77e, roughness: 1 });
+  {
+    const sx = -1, pts = [];
+    for (let i = 2; i < 7; i++) {
+      const pz = z0 - 2.5 + i * 3.6; const rp = new THREE.Mesh(new THREE.CylinderGeometry(.045, .05, 1.0, 8), pileMat); rp.position.set(sx * (w / 2 - .1), deckY + .5, pz); g.add(rp);
+      pts.push(new THREE.Vector3(sx * (w / 2 - .1), deckY + .95, pz));
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      const A = pts[i], B = pts[i + 1], M = A.clone().lerp(B, .5); M.y -= .14;
+      const c = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(A, M, B), 12, .022, 6), ropeMat); c.castShadow = true; g.add(c);
+    }
+  }
+  // mooring cleats + coiled rope near the boat berth
+  const cleatMat = new THREE.MeshStandardMaterial({ color: 0x3b3d3e, roughness: .5, metalness: .7 });
+  for (const [cx, cz] of [[w / 2 - .25, z0 + 9], [w / 2 - .25, z0 + 14.5], [-w / 2 + .25, z0 + 12]]) {
+    const base = box(.26, .04, .08, cleatMat); base.position.set(cx, deckY + .06, cz); g.add(base);
+    const horn = box(.34, .05, .06, cleatMat); horn.position.set(cx, deckY + .13, cz); g.add(horn);
+    const stem = box(.06, .07, .06, cleatMat); stem.position.set(cx, deckY + .09, cz); g.add(stem);
+  }
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(.2, .04, 8, 22), ropeMat); coil.rotation.x = Math.PI / 2; coil.position.set(w / 2 - .55, deckY + .08, z0 + 9.4); g.add(coil);
+  const coil2 = new THREE.Mesh(new THREE.TorusGeometry(.14, .04, 8, 22), ropeMat); coil2.rotation.x = Math.PI / 2; coil2.position.set(w / 2 - .55, deckY + .15, z0 + 9.4); g.add(coil2);
+  // old tyre fenders hung on the berth side
+  const tyreMat = new THREE.MeshStandardMaterial({ color: 0x1c1c1d, roughness: .9 });
+  for (const fz of [z0 + 10.5, z0 + 13.2]) {
+    const ty = new THREE.Mesh(new THREE.TorusGeometry(.26, .09, 10, 20), tyreMat); ty.position.set(w / 2 + .12, .55, fz); ty.rotation.y = Math.PI / 2; ty.castShadow = true; g.add(ty);
+    const rp = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(w / 2 + .12, .88, fz), new THREE.Vector3(w / 2 - .05, deckY + .05, fz)), 4, .015, 5), ropeMat); g.add(rp);
+  }
   g.position.set(S.x, 0, 0); scene.add(g);
   return { z0, deckY, end: z0 + len - 4 };
 }
 
 // ---------- tent camp ----------
-function tent(w = 4.2, d = 3.4, h = 2.5) {
+function tentCanvasTex(base) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512; const x = cv.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, 512, 512);
+  let sd = 99; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  // cotton weave
+  for (let i = 0; i < 512; i += 3) { x.fillStyle = 'rgba(0,0,0,.05)'; x.fillRect(i, 0, 1, 512); x.fillRect(0, i, 512, 1); }
+  // weathering blotches, mildew spots, rain streaks
+  for (let i = 0; i < 70; i++) { const g = x.createRadialGradient(r() * 512, r() * 512, 2, r() * 512, r() * 512, 20 + r() * 60); }
+  for (let i = 0; i < 90; i++) { x.fillStyle = 'rgba(' + (r() < .6 ? '70,60,40,' : '230,220,190,') + (.04 + r() * .08) + ')'; x.beginPath(); x.ellipse(r() * 512, r() * 512, 10 + r() * 50, 8 + r() * 30, r() * 3, 0, 7); x.fill(); }
+  for (let i = 0; i < 120; i++) { x.fillStyle = 'rgba(45,55,35,' + (.08 + r() * .18) + ')'; x.beginPath(); x.arc(r() * 512, r() * 512, 1 + r() * 3.5, 0, 7); x.fill(); }
+  for (let i = 0; i < 50; i++) { const px = r() * 512; const gr = x.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, 'rgba(60,50,35,0)'); gr.addColorStop(1, 'rgba(60,50,35,.16)'); x.fillStyle = gr; x.fillRect(px, r() * 200, 2 + r() * 6, 512); }
+  // mud splash along the bottom edge (v = 0 is bottom in three.js flipY)
+  const mg = x.createLinearGradient(0, 512, 0, 440); mg.addColorStop(0, 'rgba(62,48,30,.55)'); mg.addColorStop(1, 'rgba(62,48,30,0)'); x.fillStyle = mg; x.fillRect(0, 440, 512, 72);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+let TENT_TEX = null;
+// canvas panel between ridge (y=h) and eave, subdivided with sag and wind ripples
+function tentPanel(w, d, h, side, mat, zOff = 0, sag = .07) {
+  const geo = new THREE.PlaneGeometry(d, 1, 14, 8);
+  const pos = geo.attributes.position;
+  const slope = Math.hypot(w / 2, h);
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) / d + .5;          // along depth
+    const v = pos.getY(i) + .5;              // 0 ridge -> 1 eave
+    const along = v * slope;
+    const sagK = Math.sin(v * Math.PI) * Math.sin(u * Math.PI);
+    const ripple = Math.sin(u * 19 + v * 7 + side) * .012 * Math.sin(v * Math.PI) + Math.sin(u * 31 - v * 11) * .006;
+    const px = side * (w / 2) * v + side * (sagK * sag * .6);
+    const py = h * (1 - v) - sagK * sag - ripple;
+    const pz = (u - .5) * d;
+    pos.setXYZ(i, px, py, pz);
+  }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.position.z = zOff; return m;
+}
+function tent(w = 4.2, d = 3.4, h = 2.5, variant = 0) {
   const g = new THREE.Group();
-  const shape = new THREE.Shape(); shape.moveTo(-w / 2, 0); shape.lineTo(0, h); shape.lineTo(w / 2, 0); shape.closePath();
-  const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false }), MAT.tent); roof.position.z = -d / 2; roof.castShadow = roof.receiveShadow = true; g.add(roof);
-  // dark doorway opening on the front
-  const door = new THREE.Shape(); door.moveTo(-w * .26, 0); door.lineTo(0, h * .78); door.lineTo(w * .26, 0); door.closePath();
-  const dm = new THREE.Mesh(new THREE.ShapeGeometry(door), new THREE.MeshStandardMaterial({ color: 0x2a2416, roughness: 1 })); dm.position.z = d / 2 + .01; g.add(dm);
-  const flap = new THREE.Mesh(new THREE.PlaneGeometry(w * .26, h * .7), MAT.tent); flap.position.set(-w * .3, h * .34, d / 2 + .05); flap.rotation.y = -.5; g.add(flap);
-  // poles and guy lines
-  for (const sz of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, h + .2, 8), MAT.rust); p.position.set(0, h / 2, sz * (d / 2 + .05)); g.add(p); }
-  const rope = new THREE.LineBasicMaterial({ color: 0xd8d2c0 });
+  if (!TENT_TEX) TENT_TEX = tentCanvasTex('#d8c08a');
+  const cols = [0xd9b25a, 0xc9a45a, 0xb9a26a, 0xd2b878];
+  const mat = new THREE.MeshPhysicalMaterial({ color: cols[variant % 4], roughness: .78, sheen: .35, sheenColor: new THREE.Color(0xffe6b0), side: THREE.DoubleSide, map: TENT_TEX });
+  const seamMat = new THREE.MeshStandardMaterial({ color: 0x6e5a34, roughness: .9 });
+  for (const side of [-1, 1]) g.add(tentPanel(w, d, h, side, mat));
+  // ridge seam strip
+  const ridge = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, d + .1, 8), seamMat); ridge.rotation.x = Math.PI / 2; ridge.position.y = h + .01; g.add(ridge);
+  // side wall valances (short vertical canvas below the eaves)
+  for (const side of [-1, 1]) { const vl = new THREE.Mesh(new THREE.PlaneGeometry(d, .28, 10, 1), mat); vl.position.set(side * w / 2, -.1, 0); vl.rotation.y = Math.PI / 2; vl.rotation.z = side * .04; g.add(vl); }
+  // gable ends with seams; front has a door
+  const tri = new THREE.Shape(); tri.moveTo(-w / 2, 0); tri.lineTo(0, h); tri.lineTo(w / 2, 0); tri.closePath();
+  const backEnd = new THREE.Mesh(new THREE.ShapeGeometry(tri), mat); backEnd.position.z = -d / 2; backEnd.rotation.y = Math.PI; g.add(backEnd);
+  // front: two door flaps, one rolled open
+  const inner = new THREE.Mesh(new THREE.ShapeGeometry(tri), new THREE.MeshStandardMaterial({ color: 0x1d1a12, roughness: 1 })); inner.position.z = d / 2 - .02; g.add(inner);
+  const door = new THREE.Shape(); door.moveTo(-w * .27, 0); door.lineTo(0, h * .8); door.lineTo(w * .27, 0); door.closePath();
+  const flapR = new THREE.Mesh(new THREE.ShapeGeometry(door), mat); flapR.position.set(w * .27, 0, d / 2 + .03); flapR.rotation.y = 1.25; flapR.scale.x = .55; g.add(flapR);
+  const flapL = new THREE.Mesh(new THREE.ShapeGeometry(door), mat); flapL.position.set(-w * .02, 0, d / 2 + .02); flapL.scale.x = .9; g.add(flapL);
+  // front gable canvas around the door: left and right triangles
+  for (const side of [-1, 1]) {
+    const gs = new THREE.Shape(); gs.moveTo(side * w / 2, 0); gs.lineTo(0, h); gs.lineTo(side * w * .27, 0); gs.closePath();
+    const gm = new THREE.Mesh(new THREE.ShapeGeometry(gs), mat); gm.position.z = d / 2 + .005; if (side < 0) { gm.rotation.y = Math.PI; gm.position.z = d / 2 - .005; }
+    g.add(gm);
+  }
+  const zip = box(.025, h * .78, .012, seamMat); zip.position.set(0, h * .39, d / 2 + .035); g.add(zip);
+  // groundsheet lip
+  const gs = box(w * .5, .02, .5, new THREE.MeshStandardMaterial({ color: 0x3d4034, roughness: .9 })); gs.position.set(0, .01, d / 2 + .25); g.add(gs);
+  // poles and guy lines (rope tubes, not hairlines)
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x8d8a80, roughness: .45, metalness: .6 });
+  for (const sz of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, h + .25, 8), poleMat); p.position.set(0, h / 2, sz * (d / 2 + .05)); p.castShadow = true; g.add(p); const fin = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), poleMat); fin.position.set(0, h + .14, sz * (d / 2 + .05)); g.add(fin); }
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd6cfb8, roughness: 1 });
+  const pegMat = new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 1 });
+  const guy = (A, B) => { const m = A.clone().lerp(B, .5); m.y -= .04; const c = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(A, m, B), 6, .012, 5), ropeMat); g.add(c); };
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const pts = [new THREE.Vector3(sx * w * .12, h * .8, sz * d / 2), new THREE.Vector3(sx * (w / 2 + 1.6), 0, sz * (d / 2 + 1.2))];
-    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), rope));
-    const peg = box(.06, .3, .06, MAT.wood); peg.position.set(sx * (w / 2 + 1.6), .1, sz * (d / 2 + 1.2)); g.add(peg);
+    const A = new THREE.Vector3(sx * w * .12, h * .82, sz * (d / 2 + .05)), B = new THREE.Vector3(sx * (w / 2 + 1.6), .02, sz * (d / 2 + 1.2));
+    guy(A, B);
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(.025, .02, .32, 6), pegMat); peg.position.set(B.x, .1, B.z); peg.rotation.z = sx * .3; g.add(peg);
+  }
+  // eave guy lines
+  for (const sx of [-1, 1]) for (const fz of [-.25, .25]) {
+    const A = new THREE.Vector3(sx * w / 2, .02, fz * d), B = new THREE.Vector3(sx * (w / 2 + .9), .02, fz * d + fz * .6);
+    guy(A.clone().setY(.0), B);
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(.022, .018, .26, 6), pegMat); peg.position.set(B.x, .08, B.z); g.add(peg);
   }
   return g;
 }
@@ -143,7 +272,7 @@ function buildCamp(scene, anim) {
   const S = SITES.camp, g = new THREE.Group(), gy = heightAt(S.x, S.z);
   g.position.set(S.x, gy, S.z); scene.add(g);
   const spots = [[-4.5, -3.5, .5], [3.8, -4.5, -.4], [-1, -8, .1], [7.5, 0, -1.1]];
-  for (const [x, z, r] of spots) { const t = tent(); t.position.set(x, heightAt(S.x + x, S.z + z) - gy, z); t.rotation.y = r; g.add(t); solids.push({ x: S.x + x, z: S.z + z, r: 2.4 }); }
+  spots.forEach(([x, z, r], ti) => { const t = tent(4.2, 3.4, 2.5, ti); t.position.set(x, heightAt(S.x + x, S.z + z) - gy, z); t.rotation.y = r; g.add(t); solids.push({ x: S.x + x, z: S.z + z, r: 2.4 }); });
   // fire ring
   const pit = model('stone_fire_pit'); const pb = new THREE.Box3().setFromObject(pit); const ps = 1.6 / Math.max(.01, pb.max.x - pb.min.x);
   pit.scale.setScalar(ps * 1.0); pit.position.set(0, -pb.min.y * ps, 0); g.add(pit);
@@ -263,7 +392,7 @@ function buildBunker(scene, anim) {
   const frameR = box(1.4, 4.6, 3, MAT.concreteOld); frameR.position.set(2.6, 2.3, 0); g.add(frameR);
   const lint = box(6.6, 1.2, 3.2, MAT.concreteOld); lint.position.set(0, 4.6, 0); g.add(lint);
   // Open glowing lab portal at the bottom of the stairs so it clearly invites kids in!
-  const portalMat = new THREE.MeshStandardMaterial({ color: 0x7ef5ef, emissive: 0x38d8d0, emissiveIntensity: 1.8 });
+  const portalMat = new THREE.MeshStandardMaterial({ color: 0x3a3226, emissive: 0xffb454, emissiveIntensity: .55 }); // warm interior glow, not neon
   const back = box(3.9, 5.4, .3, portalMat); back.position.set(0, 1.5, -4.5); g.add(back);
   const tun = new THREE.MeshStandardMaterial({ color: 0x4b5254, roughness: .9 });
   const ceil = box(4.0, .3, 5.2, tun); ceil.position.set(0, 3.95, -2.6); g.add(ceil);
@@ -296,6 +425,37 @@ function buildBunker(scene, anim) {
   }, 256, 128);
   const osMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshBasicMaterial({ map: openSign }));
   osMesh.position.set(0, 4.6, 1.65); g.add(osMesh);
+  // exterior pass: hillside bunker dressing — concrete retaining wings, turf cap, rocks, sandbags, amber beacon, conduit
+  {
+    const conc = MAT.concreteOld, stone = MAT.stone;
+    for (const sx of [-1, 1]) {
+      const wing = box(4.2, 3.4, 1.1, conc); wing.position.set(sx * 5.2, 1.5, 1.2); wing.rotation.y = sx * -.38; wing.rotation.x = -.06; g.add(wing);
+      const cap = box(4.4, .22, 1.3, conc); cap.position.set(sx * 5.2, 3.25, 1.2); cap.rotation.y = sx * -.38; g.add(cap);
+      // turf spilling over the wing top
+      const turf = box(4.3, .35, 1.5, new THREE.MeshStandardMaterial({ map: tx('island_grass', 'c', 2), roughness: 1, color: 0x8f9a62 })); turf.position.set(sx * 5.25, 3.5, 1.05); turf.rotation.y = sx * -.38; g.add(turf);
+      for (let i = 0; i < 3; i++) { const sb = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .55, 4, 10), new THREE.MeshStandardMaterial({ color: 0x8a7a55, roughness: 1 })); sb.rotation.z = Math.PI / 2; sb.rotation.y = (i % 2) * .3; sb.position.set(sx * (3.9 + (i % 2) * .15), .22 + Math.floor(i / 2) * .4, 3.2 - i * .1); sb.castShadow = true; g.add(sb); }
+      // fence posts + wire beside the approach
+      for (let i = 0; i < 4; i++) { const fp = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, 1.5, 7), MAT.rust); fp.position.set(sx * (7.6 + i * .2), .7, 3.5 + i * 1.6); fp.rotation.z = sx * .05; g.add(fp); }
+    }
+    const roofTurf = box(7.0, .4, 3.4, new THREE.MeshStandardMaterial({ map: tx('island_grass', 'c', 2), roughness: 1, color: 0x8a955e })); roofTurf.position.set(0, 5.35, -.1); g.add(roofTurf);
+    // rust streaks under the lintel
+    for (const sx of [-1, 1]) { const st = box(.12, 1.6, .02, new THREE.MeshStandardMaterial({ color: 0x6e3b1e, roughness: .9, transparent: true, opacity: .7 })); st.position.set(sx * 1.6, 3.6, 1.52); g.add(st); }
+    // amber beacon on the lintel
+    const beacon = new THREE.Mesh(new THREE.CylinderGeometry(.16, .18, .3, 14), new THREE.MeshStandardMaterial({ color: 0xffa42a, emissive: 0xff8a10, emissiveIntensity: 2.2, roughness: .3 }));
+    beacon.position.set(2.4, 5.35, 1.3); g.add(beacon);
+    const cage = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .34, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: .6, metalness: .6, wireframe: true })); cage.position.copy(beacon.position); g.add(cage);
+    const bl = new THREE.PointLight(0xffa030, 4, 9, 1.6); bl.position.set(2.4, 5.2, 2.0); g.add(bl);
+    anim.push(t => { const k = .55 + .45 * Math.pow(Math.max(0, Math.sin(t * 2.4)), 3); beacon.material.emissiveIntensity = .6 + 2.4 * k; bl.intensity = 1.5 + 4 * k; });
+    // conduit pipes down the right jamb
+    for (const dx of [0, .18]) { const cp = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, 4.2, 8), MAT.rust); cp.position.set(3.25 + dx, 2.1, 1.52); g.add(cp); }
+    // drainage grate at the foot of the stairs
+    const grate = box(1.2, .04, .5, new THREE.MeshStandardMaterial({ color: 0x2c2e2d, roughness: .7, metalness: .6 })); grate.position.set(0, .02, 4.6); g.add(grate);
+    for (let i = 0; i < 6; i++) { const sl = box(.04, .05, .46, new THREE.MeshStandardMaterial({ color: 0x111212, roughness: .8 })); sl.position.set(-.5 + i * .2, .03, 4.6); g.add(sl); }
+    // weathered boulders flanking the entrance, set into the slope
+    for (const [x, z, sc] of [[-7.8, -1.5, 1.8], [7.6, -2.2, 2.1], [-8.6, 2.6, 1.2], [8.8, 1.8, 1.3], [-4.5, -6.5, 1.5], [5.2, -7, 1.7]]) {
+      const rk = model(sc > 1.6 ? 'boulder_01' : 'rock_moss_set_01').clone(true); rk.scale.setScalar(sc); rk.position.set(x, heightAt(S.x + x, S.z + z) - gy - .3, z); rk.rotation.y = x * .7; g.add(rk);
+    }
+  }
   // moss on the concrete top
   solids.push({ x: S.x - 2.6, z: S.z, r: 1.4 }, { x: S.x + 2.6, z: S.z, r: 1.4 }, { x: S.x, z: S.z - 7.5, r: 7 });
   for (const sx of [-1, 1]) solids.push({ x: S.x + sx * 1.95, z: S.z + 3, r: .6 });

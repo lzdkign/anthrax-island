@@ -106,6 +106,10 @@ export function buildATV() {
     // suspension arm hint
     g.add(tube([sx * .5, .55, z], [sx * .9, .42, z], .035, steel));
   }
+
+  // ---- exterior pass: field-used expedition UTV — mud splatter, dust film, scuffs, jerry can, shovel,
+  // hi-lift style jack, spare tyre, winch, mud flaps, antenna with pennant, windscreen ----
+  dressATV(g, { olive, oliveD, yellow, black, dark, steel });
   g.userData = { wheels, seats, steer: sw };
   return g;
 }
@@ -155,8 +159,134 @@ export function buildRaft() {
   mot.position.set(0, .25, -HZ - .35); g.add(mot);
   // 5th bow lookout seat cushion
   const bowSeat = box(.76, .08, .44, std({ color: 0x3b3a33, roughness: .75 }), .03); bowSeat.position.set(0, .42, 1.18); g.add(bowSeat);
+
+  // ---- exterior pass: working RIB — light grey hypalon tubes with rubbing strake, grab lines,
+  // fibreglass hull with spray rails, console windscreen, nav lights, fuel tank, lifebuoy, fenders, cleats ----
+  dressRaft(g, { tubeM, yellow, floorM, grey, black, TR, HX, HZ });
   g.userData = { seats: { driver: [.42, .41, -.70], pip: [-.42, .41, -.70], james: [.42, .41, .35], michael: [-.42, .41, .35], nathan: [0, .46, 1.18] }, prop, motor: mot };
   return g;
+}
+
+
+// ================= exterior pass detailing =================
+function splatterTex(base, cols, n = 900, seed0 = 3) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, 512, 512);
+  let sd = seed0; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  // dust film
+  for (let i = 0; i < 60; i++) { x.fillStyle = 'rgba(150,132,100,' + (.03 + r() * .06) + ')'; x.beginPath(); x.ellipse(r() * 512, r() * 512, 30 + r() * 90, 20 + r() * 60, r() * 3, 0, 7); x.fill(); }
+  for (let i = 0; i < n; i++) {
+    const px = r() * 512, py = r() * 512, rr = .8 + Math.pow(r(), 3) * 9;
+    x.fillStyle = cols[Math.floor(r() * cols.length)];
+    x.beginPath(); x.ellipse(px, py, rr, rr * (.6 + r() * .6), r() * 3, 0, 7); x.fill();
+    if (r() < .25) { x.strokeStyle = x.fillStyle; x.lineWidth = rr * .5; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - .5) * 8, py + 6 + r() * 22); x.stroke(); }
+  }
+  // scratches
+  for (let i = 0; i < 40; i++) { const px = r() * 512, py = r() * 512; x.strokeStyle = 'rgba(210,205,190,' + (.15 + r() * .3) + ')'; x.lineWidth = .8; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - .5) * 40, py + (r() - .5) * 12); x.stroke(); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+function dressATV(g, C) {
+  const mud = ['rgba(74,56,36,.75)', 'rgba(96,74,46,.7)', 'rgba(58,44,30,.8)', 'rgba(120,98,64,.55)'];
+  const bodyTex = splatterTex('#4b5530', mud, 1100, 11);
+  const oliveMud = std({ color: 0xffffff, map: bodyTex, roughness: .62, metalness: .12 });
+  const oliveMudD = std({ color: 0xc8c8c0, map: bodyTex, roughness: .7, metalness: .1 });
+  // repaint body panels with the muddied finish
+  const swap = new Map([[C.olive, oliveMud], [C.oliveD, oliveMudD]]);
+  g.traverse(o => { if (o.isMesh && swap.has(o.material)) o.material = swap.get(o.material); });
+  const rubber = std({ color: 0x17181a, roughness: .9 });
+  const steel = C.steel, black = C.black;
+  const orange = std({ color: 0xc8641e, roughness: .55 });
+  // mud flaps behind wheels
+  for (const sx of [-1, 1]) for (const z of [1.18, -1.18]) { const mf = box(.34, .36, .025, rubber, .01); mf.position.set(sx * .92, .3, z - .6); g.add(mf); }
+  // front winch + fairlead on the bumper
+  const winch = box(.42, .2, .2, std({ color: 0x2a2c2e, roughness: .5, metalness: .6 }), .03); winch.position.set(0, .74, 1.72); g.add(winch);
+  const drum = cyl(.07, .07, .26, std({ color: 0x8a8d90, roughness: .4, metalness: .8 }), 12); drum.rotation.z = Math.PI / 2; drum.position.set(0, .74, 1.72); g.add(drum);
+  const fair = box(.2, .08, .04, steel, .01); fair.position.set(0, .66, 1.84); g.add(fair);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(.045, .014, 6, 12, Math.PI * 1.5), std({ color: 0x9a2a1e, roughness: .5 })); hook.position.set(0, .58, 1.86); g.add(hook);
+  // bull-bar uprights with two round driving lamps
+  for (const sx of [-1, 1]) { g.add(tube([sx * .55, .62, 1.8], [sx * .55, 1.12, 1.76], .03, steel)); }
+  g.add(tube([-.55, 1.12, 1.76], [.55, 1.12, 1.76], .03, steel));
+  for (const sx of [-1, 1]) { const dl = cyl(.09, .09, .08, black, 14); dl.rotation.x = Math.PI / 2; dl.position.set(sx * .3, 1.12, 1.8); g.add(dl); const lens = cyl(.075, .075, .01, std({ color: 0xf4f1e0, roughness: .15, metalness: .1 }), 14); lens.rotation.x = Math.PI / 2; lens.position.set(sx * .3, 1.12, 1.845); g.add(lens); }
+  // low windscreen on the front cage bar
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xb9cdd2, roughness: .05, transparent: true, opacity: .28, side: THREE.DoubleSide, depthWrite: false });
+  const ws = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .5), glass); ws.position.set(0, 1.78, .6); ws.rotation.x = -.15; g.add(ws);
+  for (const sx of [-1, 1]) g.add(tube([sx * .76, 1.52, .62], [sx * .76, 2.04, .55], .018, black));
+  // jerry can on the rear side panel (left)
+  const jc = new THREE.Group();
+  const jb = box(.16, .46, .34, oliveMud, .02); jc.add(jb);
+  for (const yy of [-.1, .1]) { const rib = box(.17, .025, .3, oliveMudD, .005); rib.position.y = yy; jc.add(rib); }
+  const jh = box(.1, .04, .2, oliveMudD, .01); jh.position.y = .25; jc.add(jh);
+  jc.position.set(.95, 1.18, -1.0); g.add(jc);
+  // shovel + hi-lift jack strapped on the right side
+  const shovelShaft = cyl(.018, .018, 1.25, std({ color: 0x8a6a42, roughness: .8 }), 8); shovelShaft.rotation.x = Math.PI / 2; shovelShaft.position.set(-.95, 1.2, -.55); g.add(shovelShaft);
+  const blade = box(.2, .02, .28, steel, .01); blade.position.set(-.95, 1.2, .2); g.add(blade);
+  const jack = box(.05, .07, 1.2, orange, .01); jack.position.set(-.95, 1.08, -.6); g.add(jack);
+  for (const zz of [-.95, -.25]) { const st = box(.07, .2, .035, black, .005); st.position.set(-.96, 1.14, zz); g.add(st); }
+  // spare tyre mounted on the rear
+  const spare = new THREE.Group();
+  const st1 = new THREE.Mesh(new THREE.TorusGeometry(.31, .12, 10, 24), rubber); spare.add(st1);
+  const st2 = cyl(.22, .22, .2, rubber, 20); st2.rotation.x = Math.PI / 2; spare.add(st2);
+  const srim = cyl(.17, .17, .21, std({ color: 0x4a4d4f, roughness: .45, metalness: .7 }), 16); srim.rotation.x = Math.PI / 2; spare.add(srim);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; const k = box(.07, .06, .2, rubber, .01); k.position.set(Math.cos(a) * .42, Math.sin(a) * .42, 0); k.rotation.z = a; spare.add(k); }
+  spare.position.set(.36, 1.5, -1.86); spare.rotation.x = .08; g.add(spare);
+  // whip antenna with orange pennant at rear left
+  g.add(tube([-.78, 1.2, -1.62], [-.82, 3.1, -1.7], .012, black));
+  const pen = new THREE.Mesh(new THREE.BufferGeometry(), orange);
+  { const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute([-.82, 3.08, -1.7, -.82, 2.86, -1.7, -1.22, 2.98, -1.72], 3)); pg.computeVertexNormals(); pen.geometry = pg; pen.material = new THREE.MeshStandardMaterial({ color: 0xe0701e, roughness: .8, side: THREE.DoubleSide }); g.add(pen); }
+  // mud caked on lower chassis sides
+  const mudMat = std({ color: 0x5a4630, roughness: 1 });
+  for (const sx of [-1, 1]) { const mc = box(.02, .16, 2.6, mudMat, .005); mc.position.set(sx * .86, .52, -.1); g.add(mc); }
+  // rear cargo: strapped duffel + sample case in the bed beside the rear seat
+  const duff = new THREE.Mesh(new THREE.CapsuleGeometry(.17, .42, 6, 12), std({ color: 0x5d5636, roughness: .9, map: tx('canvas', 'c', 2) })); duff.rotation.z = Math.PI / 2; duff.position.set(-.5, 1.24, -1.36); duff.castShadow = true; g.add(duff);
+}
+function dressRaft(g, C) {
+  const { TR, HX, HZ } = C;
+  // light grey hypalon tubes (weathered) instead of black rubber
+  const hyp = splatterTex('#b9b8b1', ['rgba(90,90,86,.25)', 'rgba(60,70,60,.18)', 'rgba(230,230,225,.25)'], 500, 5);
+  C.tubeM.color.set(0xffffff); C.tubeM.map = hyp; C.tubeM.roughness = .55; C.tubeM.clearcoat = .25; C.tubeM.needsUpdate = true;
+  const strake = std({ color: 0x2a2c2e, roughness: .7 });
+  const ropeM = std({ color: 0xd8d0b4, roughness: 1 });
+  const fib = splatterTex('#d9dbd8', ['rgba(120,120,110,.18)', 'rgba(80,90,80,.12)'], 300, 9);
+  const hullM = std({ color: 0xffffff, map: fib, roughness: .38, metalness: .05 });
+  // rigid fibreglass hull: deep-V suggested by two angled side panels + topsides
+  for (const sx of [-1, 1]) {
+    const side = box(.06, .42, HZ * 2 + .1, hullM, .02); side.position.set(sx * (HX - .12), -.08, -.1); g.add(side);
+    const rail = box(.05, .04, HZ * 2 - .1, strake, .01); rail.position.set(sx * (HX + TR * .98), .2, -.15); g.add(rail); // rubbing strake
+    // grab line along the tube top with loops
+    const gl = tube([sx * (HX + .02), .2 + TR * .92, HZ - .35], [sx * (HX + .02), .2 + TR * .92, -HZ + .2], .014, ropeM); g.add(gl);
+    for (let i = 0; i < 4; i++) { const lp = box(.05, .02, .05, strake, .005); lp.position.set(sx * (HX + .02), .2 + TR * .9, .9 - i * .7); g.add(lp); }
+    // spray rail low on the hull
+    const sr = box(.05, .035, HZ * 1.7, hullM, .01); sr.position.set(sx * (HX - .08), -.24, -.2); sr.rotation.z = sx * .3; g.add(sr);
+    // bow tube panel seams (glued overlaps)
+    const seam = new THREE.Mesh(new THREE.TorusGeometry(TR + .004, .012, 6, 20), std({ color: 0x8e8e88, roughness: .7 })); seam.position.set(sx * HX, .2, .1); seam.rotation.y = Math.PI / 2; g.add(seam);
+  }
+  const bottom = box(HX * 2 - .3, .06, HZ * 2, hullM, .02); bottom.position.set(0, -.3, -.1); g.add(bottom);
+  // bow V panels
+  for (const sx of [-1, 1]) { const bp = box(.06, .4, 1.1, hullM, .02); bp.position.set(sx * .5, -.02, HZ + .25); bp.rotation.y = sx * .55; g.add(bp); }
+  // console: windscreen, grab rail, gauges, throttle
+  const screenM = new THREE.MeshPhysicalMaterial({ color: 0xa8c4cc, roughness: .04, transparent: true, opacity: .32, side: THREE.DoubleSide, depthWrite: false });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.52, .3), screenM); scr.position.set(.3, .82, .1); scr.rotation.x = -.25; g.add(scr);
+  const railM = std({ color: 0xb8bcbe, roughness: .3, metalness: .85 });
+  g.add(tube([.04, .66, .12], [.04, .98, .06], .014, railM)); g.add(tube([.56, .66, .12], [.56, .98, .06], .014, railM)); g.add(tube([.04, .98, .06], [.56, .98, .06], .014, railM));
+  const gauge = cyl(.05, .05, .012, std({ color: 0x101214, roughness: .2 }), 14); gauge.rotation.x = Math.PI / 2 - .5; gauge.position.set(.2, .66, .12); g.add(gauge);
+  const thr = box(.05, .16, .04, C.black, .01); thr.position.set(.62, .6, -.1); thr.rotation.x = -.3; g.add(thr);
+  // nav lights on console sides
+  const nlR = box(.05, .04, .06, std({ color: 0xb02020, emissive: 0x400808, roughness: .3 }), .01); nlR.position.set(.02, .68, .05); g.add(nlR);
+  const nlG = box(.05, .04, .06, std({ color: 0x1f8a3a, emissive: 0x083010, roughness: .3 }), .01); nlG.position.set(.58, .68, .05); g.add(nlG);
+  // portable fuel tank with hose on the floor
+  const tank = box(.34, .24, .5, std({ color: 0xa3261c, roughness: .55 }), .03); tank.position.set(-.45, .14, -1.2); g.add(tank);
+  const cap = cyl(.035, .035, .03, C.black, 10); cap.position.set(-.45, .27, -1.05); g.add(cap);
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-.45, .27, -1.3), new THREE.Vector3(-.3, .12, -1.55), new THREE.Vector3(-.05, .3, -HZ - .2)]), 12, .014, 6), C.black); g.add(hose);
+  // lifebuoy ring on the stern tube
+  const buoy = new THREE.Mesh(new THREE.TorusGeometry(.2, .055, 10, 24), std({ color: 0xe8641c, roughness: .6 })); buoy.position.set(-HX - .1, .5, -HZ + .35); buoy.rotation.y = Math.PI / 2; buoy.rotation.x = .2; g.add(buoy);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .78; const band = new THREE.Mesh(new THREE.TorusGeometry(.2, .058, 8, 6, .5), std({ color: 0xf0efe8, roughness: .6 })); band.position.copy(buoy.position); band.rotation.copy(buoy.rotation); band.rotateZ(a); g.add(band); }
+  // fenders on the dock side (+X)
+  const fendM = std({ color: 0x1f3a5a, roughness: .6 });
+  for (const fz of [.6, -.8]) { const fd = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .32, 6, 12), fendM); fd.position.set(HX + TR + .08, .05, fz); fd.castShadow = true; g.add(fd); g.add(tube([HX + TR + .08, .3, fz], [HX + .05, .2 + TR * .9, fz], .01, ropeM)); }
+  // bow cleat
+  const cleat = box(.18, .04, .05, railM, .01); cleat.position.set(0, .36, HZ + .35); g.add(cleat);
+  // hull registration-style stripe
+  for (const sx of [-1, 1]) { const stp = box(.012, .06, 1.4, std({ color: 0x243b5a, roughness: .5 }), .003); stp.position.set(sx * (HX - .085), .0, .2); g.add(stp); }
 }
 
 // soft particle puff texture

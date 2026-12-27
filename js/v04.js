@@ -306,8 +306,34 @@ export function createV4(ctx) {
 
   // ---------- finds: dig spots + pickups ----------
   const spots = [];
-  const moundGeo = new THREE.SphereGeometry(.62, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-  const moundMat = new THREE.MeshStandardMaterial({ color: 0x6e5132, roughness: 1 });
+  // exterior pass: freshly turned peat — irregular lumpy mound with soil texture, clods, pebbles and a planted survey flag
+  const moundGeo = (() => {
+    const g = new THREE.SphereGeometry(.66, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const n = Math.sin(x * 9.1 + z * 4.3) * Math.cos(z * 7.7 - x * 3.1) * .5 + Math.sin(x * 17.3 - z * 13.9 + 1.7) * .3 + Math.cos(z * 23.1 + x * 19.7) * .2;
+      const k = 1 + n * .11; p.setXYZ(i, x * k, Math.max(0, y * (.62 + n * .12)), z * k);
+    }
+    g.computeVertexNormals(); return g;
+  })();
+  const soilTex = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d');
+    x.fillStyle = '#4a3724'; x.fillRect(0, 0, 256, 256);
+    let sd = 5; const r = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0; i < 2600; i++) { const l = 18 + r() * 34; x.fillStyle = 'hsl(' + (24 + r() * 12) + ',' + (25 + r() * 25) + '%,' + l + '%)'; x.beginPath(); x.ellipse(r() * 256, r() * 256, 1 + r() * 3.5, 1 + r() * 2.5, r() * 3, 0, 7); x.fill(); }
+    for (let i = 0; i < 60; i++) { x.strokeStyle = 'rgba(120,100,60,.5)'; x.lineWidth = 1; const px = r() * 256, py = r() * 256; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (r() - .5) * 14, py + (r() - .5) * 14); x.stroke(); } // root fibres
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1.5); return t;
+  })();
+  const moundMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: soilTex, roughness: .95 });
+  const clodGeo = new THREE.DodecahedronGeometry(.07, 0);
+  const clodMat = new THREE.MeshStandardMaterial({ color: 0x3e2e1d, roughness: 1 });
+  const pebbleMat = new THREE.MeshStandardMaterial({ color: 0x8b857a, roughness: .8 });
+  const stakeMat = new THREE.MeshStandardMaterial({ color: 0xb9a27a, roughness: .85 });
+  const flagMat = new THREE.MeshStandardMaterial({ color: 0xf07a1a, roughness: .7, side: THREE.DoubleSide });
+  const turfMat = new THREE.MeshStandardMaterial({ color: 0x5d6234, roughness: 1 });
+  const spoilGeo = new THREE.RingGeometry(.6, .98, 26);
+  const spoilMat = new THREE.MeshStandardMaterial({ color: 0x4a3a26, roughness: 1, transparent: true, opacity: .85, depthWrite: false });
   const ringGeo = new THREE.RingGeometry(.78, 1.02, 28);
   const ringMatA = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false });
   const ringMatB = new THREE.MeshBasicMaterial({ color: 0x4fe0d0, transparent: true, opacity: .7, side: THREE.DoubleSide, depthWrite: false });
@@ -328,7 +354,22 @@ export function createV4(ctx) {
     const g = new THREE.Group(); g.position.set(x, y, z); g.name = 'find-' + i;
     let mound = null, prop = null;
     if (kind === 'dig') {
-      mound = new THREE.Mesh(moundGeo, moundMat); mound.scale.set(1, .62, 1); mound.receiveShadow = true; g.add(mound);
+      mound = new THREE.Mesh(moundGeo, moundMat); mound.scale.set(1, 1, 1); mound.receiveShadow = true; mound.castShadow = true; g.add(mound);
+      // spoil ring of scattered soil around the heap
+      const spoil = new THREE.Mesh(spoilGeo, spoilMat); spoil.rotation.x = -Math.PI / 2; spoil.position.y = .015; g.add(spoil);
+      let cs = i * 17 + 3; const cr = () => { cs = (cs * 1664525 + 1013904223) >>> 0; return cs / 4294967296; };
+      for (let k = 0; k < 11; k++) {
+        const a = cr() * 6.28, rr2 = .25 + cr() * .62;
+        const cl = new THREE.Mesh(clodGeo, k % 4 === 3 ? pebbleMat : clodMat); const sc = .6 + cr() * .9; cl.scale.set(sc, sc * .7, sc * (.8 + cr() * .4));
+        const yy = .4 * Math.max(0, 1 - rr2 / .66) * .9;
+        cl.position.set(Math.cos(a) * rr2, k < 6 ? yy + .02 : .03, Math.sin(a) * rr2); cl.rotation.set(cr() * 3, cr() * 3, cr() * 3); cl.castShadow = true; mound.add(cl);
+      }
+      // overturned turf sods at the edge
+      for (let k = 0; k < 3; k++) { const a = k * 2.1 + i; const sod = new THREE.Mesh(new THREE.BoxGeometry(.26, .07, .18), turfMat); sod.position.set(Math.cos(a) * .78, .035, Math.sin(a) * .78); sod.rotation.set((cr() - .5) * .5, a, (cr() - .5) * .4); sod.castShadow = true; g.add(sod); }
+      // survey flag stake planted in the heap
+      const stake = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .95, 6), stakeMat); stake.position.set(.12, .62, -.08); stake.rotation.z = -.08; g.add(stake);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(.26, .15), flagMat); flag.position.set(.26, 1.0, -.08); g.add(flag); stake.userData.flag = flag;
+      mound.userData.extras = [spoil, stake, flag];
     } else {
       prop = new THREE.Sprite(iconSprite(item)); prop.scale.set(.95, .95, 1); prop.position.y = .75; g.add(prop);
       const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: .8 })); gl.scale.set(1.9, 1.9, 1); gl.position.y = .75; g.add(gl); prop.userData.glow = gl;
@@ -392,9 +433,9 @@ export function createV4(ctx) {
   function updateDig(dt) {
     if (digAnim <= 0) return; digAnim += dt;
     const k = digAnim / .8;
-    if (digTarget && digTarget.mound) digTarget.mound.scale.y = .62 * Math.max(.15, 1 - k * .8);
+    if (digTarget && digTarget.mound) digTarget.mound.scale.y = Math.max(.15, 1 - k * .8);
     if (mode() === 'foot') hero.fig.root.rotation.x = Math.sin(clamp(k, 0, 1) * Math.PI * 2) * .22;
-    if (digAnim >= .8) { const sp = digTarget; digAnim = 0; digTarget = null; if (mode() === 'foot') hero.fig.root.rotation.x = 0; if (sp && !sp.taken) collect(sp); if (sp && sp.mound) sp.mound.scale.y = .62; }
+    if (digAnim >= .8) { const sp = digTarget; digAnim = 0; digTarget = null; if (mode() === 'foot') hero.fig.root.rotation.x = 0; if (sp && !sp.taken) collect(sp); if (sp && sp.mound) sp.mound.scale.y = 1; }
   }
 
   // ---------- action button override (dig / pickup) ----------
