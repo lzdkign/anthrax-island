@@ -384,3 +384,12 @@ body:not(.night) #timebtn { background-color: rgba(250,246,235,.9); }
   #talkbub img { width: 36px; height: 36px; }
   #talkbub span { font-size: 13px; }
 }
+
+/* Charlie's 4 suit choices: fit four big tap cards on desktop and phone landscape (844x390) */
+.suit-row { gap: clamp(8px, 2.2vw, 28px); max-width: 98vw; }
+.suitcard { width: clamp(84px, 19vw, 200px); }
+@media (max-height: 500px) {
+  #suits { gap: 10px; padding: 6px 0; }
+  .suitcard { width: min(19vw, 30vh); border-width: 4px; border-radius: 14px; }
+  #suits #suitgo { width: 64px; height: 64px; }
+}

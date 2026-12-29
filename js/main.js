@@ -39,6 +39,13 @@ const save = (() => { try { return JSON.parse(localStorage.getItem('anthrax.v1')
 const saveWrite = () => { try { localStorage.setItem('anthrax.v1', JSON.stringify(save)); } catch (e) { } };
 
 let nature = null, surf = null, mountains = null;
+// Charlie's suit choices: red / green puffy sealed suits, white coverall + GP-5 mask, plain white coverall.
+// Old saves (yellow / blue / white) and unknown names map onto a valid new suit.
+const SUIT_CARD = { red: 'red', green: 'green', gp5: 'gp5', plain: 'white' };
+const OLD_SUITS = { yellow: 'red', blue: 'red', white: 'plain', olive: 'green', orange: 'red' };
+function normSuit(s, fallback = 'red') { return SUIT_CARD[s] ? s : (OLD_SUITS[s] || fallback); }
+const suitCard = s => 'assets/concepts/card-' + SUIT_CARD[normSuit(s)] + '.jpg';
+if (save.suit) save.suit = normSuit(save.suit);
 let hero, friends = [], v2 = null, v3 = null, v4 = null, v5 = null, lab = null, light, sea, grass, landmarks, started = false, phase = 'intro', suit = save.suit || null;
 const clock = new THREE.Clock();
 const WALK = 1.35, JOG = 3.0, RUN = 5.4; let runHeld = false;
@@ -97,7 +104,7 @@ async function boot() {
       for (const s of Object.values(SITES)) if (Math.hypot(x - s.x, z - s.z) < s.r * .75) return .2;
       return .95;
     } });
-    hero = new Walker('eli', suit || 'yellow', { hair: 0x6b4a2a, style: 'short' });
+    hero = new Walker('eli', suit || 'red', { hair: 0x6b4a2a, style: 'short' });
     const D = SITES.dock, dz = landmarks.dock.z0 - 1;
     hero.place(D.x, dz, Math.PI);
     for (const f of FRIENDS) {
@@ -125,8 +132,8 @@ async function boot() {
     controls.snapBehind(hero.heading);
     $('#intro').classList.add('ready'); $('#enter').disabled = false; if ($('#playtogether')) $('#playtogether').disabled = false;
     window.__ready = true;
-    if (Q.get('join') && /^\d{4}$/.test(Q.get('join'))) { v5.setPendingCode(Q.get('join')); startGame(Q.get('suit') || suit || 'yellow'); }
-    else if (Q.get('skip')) { startGame(Q.get('suit') || suit || 'yellow'); }
+    if (Q.get('join') && /^\d{4}$/.test(Q.get('join'))) { v5.setPendingCode(Q.get('join')); startGame(normSuit(Q.get('suit') || suit)); }
+    else if (Q.get('skip')) { startGame(normSuit(Q.get('suit') || suit)); }
   } catch (e) { console.error(e); window.__error = String(e && e.stack || e); }
 }
 
@@ -138,8 +145,9 @@ function setupCues() {
 
 // ---------- UI flow ----------
 function startGame(s) {
+  s = normSuit(s);
   suit = s; save.suit = s; saveWrite();
-  hero.fig.dress(s); $('#suitbadge img').src = 'assets/concepts/card-' + ({ yellow: 'scout', blue: 'pip', white: 'beep' }[s]) + '.jpg';
+  hero.fig.dress(s); $('#suitbadge img').src = suitCard(s);
   $('#intro').classList.add('gone'); $('#suits').classList.remove('on');
   document.body.classList.add('playing'); started = true; phase = 'play';
   Voice.play('dock_intro');
@@ -158,7 +166,7 @@ document.querySelectorAll('.suitcard').forEach(b => b.addEventListener('click', 
   $('#suitgo').classList.add('ready'); Voice.play('suit_' + picked);
   hero.fig.dress(picked);
 }));
-$('#suitgo').addEventListener('click', () => { if (!picked) return; if (phase === 'suits') startGame(picked); else { suit = picked; save.suit = suit; saveWrite(); hero.fig.dress(suit); $('#suitbadge img').src = 'assets/concepts/card-' + ({ yellow: 'scout', blue: 'pip', white: 'beep' }[suit]) + '.jpg'; $('#suits').classList.remove('on'); phase = 'play'; if (v5) v5.onSuitChange(suit); } });
+$('#suitgo').addEventListener('click', () => { if (!picked) return; if (phase === 'suits') startGame(picked); else { suit = picked; save.suit = suit; saveWrite(); hero.fig.dress(suit); $('#suitbadge img').src = suitCard(suit); $('#suits').classList.remove('on'); phase = 'play'; if (v5) v5.onSuitChange(suit); } });
 $('#suitbtn').addEventListener('click', () => { picked = suit; document.querySelectorAll('.suitcard').forEach(x => x.classList.toggle('sel', x.dataset.suit === suit)); $('#suitgo').classList.add('ready'); $('#suits').classList.add('on'); phase = 'suits2'; Voice.play('pick_suit'); });
 $('#suitbadge').addEventListener('click', () => $('#suitbtn').click());
 $('#replay').addEventListener('click', () => Voice.replay());

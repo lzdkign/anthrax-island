@@ -227,6 +227,7 @@ export class Figure {
   boots(mat, key, off = .018) { this.shell(['clothes'], ['shin', 'foot'], off, mat, 'boot' + key + off); this.shell(['shoes'], 'all', off * .55, mat, 'shoe' + key + off); }
   gear(bone, obj) { obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.rig.attach(bone, obj); this._cur.push(obj); return obj; }
   dress(id, opt) {
+    if (id !== 'street' && id !== 'infected' && !DRESS[id]) id = 'red';
     if (this.suit === id) return;
     if (this.suit && this.outfits[this.suit]) for (const o of this.outfits[this.suit].objs) o.visible = false;
     if (!this.outfits[id]) {
@@ -560,13 +561,13 @@ function gp5Mask(a) {
   return g;
 }
 
-function tyvekGp5(f, badge = null) {
+function tyvekGp5(f, badge = null, mask = true) {
   const mat = M.tyvek(0xeeefe9);
   f.shell(['clothes'], ['body', 'upper', 'fore', 'leg'], .009, mat, 'GP1', { fore: .008 }, 3);
   f.shell(['body'], ['upper', 'fore', 'leg', 'body', 'neck'], .011, mat, 'GP2', { fore: .009, neck: .014 }, 3);
   f.shell(['body'], ['hand'], .006, M.rubber(0x23262a, .6), 'GP3');
   f.boots(M.rubber(0x1d1f22, .7), 'GP', .012);
-  f.gear('head', gp5Mask(f.a));
+  if (mask) f.gear('head', gp5Mask(f.a));
   const J = f.rig.J, k = f.a.k;
   const elastic = M.cotton(0xdcdcd4);
   // simple elastic wrist & ankle cuffs
@@ -588,10 +589,16 @@ function tyvekGp5(f, badge = null) {
   f.gear('chest', mesh(new THREE.BoxGeometry(.014 * k, .022 * k, .008 * k), M.metal(0xa0a3a6, .4), J.chest.x, zipTop - .03 * k, front + .003 * k));
   // tiny coloured chest ID patch so each friend stays distinguishable (very subtle)
   if (badge) f.gear('chest', mesh(new THREE.BoxGeometry(.040 * k, .026 * k, .006 * k), M.paint(badge, .8), J.chest.x + .060 * k, J.chest.y + .02 * k, front + .002 * k));
-  return { hide: ['clothes', 'shoes', 'hair'] };
+  // plain white coverall (no mask): Charlie's own hair and face stay visible
+  return { hide: mask ? ['clothes', 'shoes', 'hair'] : ['clothes', 'shoes'] };
 }
 DRESS.gp5 = (f) => tyvekGp5(f, null);
 DRESS.gp5_james = (f) => tyvekGp5(f, 0x5f6b34);
 DRESS.gp5_michael = (f) => tyvekGp5(f, 0x6d7f8c);
 DRESS.gp5_nathan = (f) => tyvekGp5(f, 0xb5652f);
 DRESS.gp5_pip = (f) => tyvekGp5(f, 0x2f6fa8);
+
+// ---------- Charlie's suit choices (picker at start + shirt button in play) ----------
+DRESS.red   = (f) => sealedSuit(f, 0xb3232a, { tank: true });          // rich red puffy sealed suit
+DRESS.green = (f) => sealedSuit(f, 0x1f4a2c, { tank: true, rough: .72 }); // dark green puffy sealed suit
+DRESS.plain = (f) => tyvekGp5(f, null, false);                         // slim white coverall, bare head
