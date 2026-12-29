@@ -376,8 +376,11 @@ export function buildNature(scene, { mobile = false } = {}) {
     if (!placeable(x, z, { minH: 1.8, path: 3.2, site: .95 })) continue;
     trees.push([x, z, rnd()]);
   }
+  // Q (Dec 29, 2026): no trees on the island, bare Highland moorland like the real Gruinard.
+  // Placement loop still runs so the random sequence (and the heather/gorse layout) stays the same.
+  trees.length = 0;
 
-  const variants = [0, 1, 2, 3, 4].map(v => scotsPine(v));
+  const variants = trees.length ? [0, 1, 2, 3, 4].map(v => scotsPine(v)) : [];
   const dummy = new THREE.Object3D(), col = new THREE.Color();
   variants.forEach((v, vi) => {
     const list = trees.filter(t => Math.floor(t[2] * 5) === vi);
